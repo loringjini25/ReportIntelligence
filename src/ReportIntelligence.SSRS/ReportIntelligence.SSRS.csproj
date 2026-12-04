@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ReportIntelligence.Reporting/ReportIntelligence.Reporting.csproj" />
+  </ItemGroup>
+</Project>

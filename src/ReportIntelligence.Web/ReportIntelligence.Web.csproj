@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../ReportIntelligence.Core/ReportIntelligence.Core.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Application/ReportIntelligence.Application.csproj" />
+    <ProjectReference Include="../ReportIntelligence.API/ReportIntelligence.API.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Data/ReportIntelligence.Data.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Infrastructure/ReportIntelligence.Infrastructure.csproj" />
+    <ProjectReference Include="../ReportIntelligence.MCP/ReportIntelligence.MCP.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Reporting/ReportIntelligence.Reporting.csproj" />
+    <ProjectReference Include="../ReportIntelligence.PowerBI/ReportIntelligence.PowerBI.csproj" />
+    <ProjectReference Include="../ReportIntelligence.SSRS/ReportIntelligence.SSRS.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <Content Include="../../samples/**/*" Link="Samples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

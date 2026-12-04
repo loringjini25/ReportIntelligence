@@ -1,5 +1,5 @@
-# Reporting Review Center
+# ReportIntelligence
 
-Reporting Review Center is a modular .NET 10 application for investigating reporting requests and preparing evidence-backed recommendations for human review. Investigated systems are read-only.
+ReportIntelligence is a .NET 10 reporting investigation assistant for Power BI, paginated reports, and the reporting requests that affect them. It keeps technical evidence and proposed changes for human review.
 
-Open `ReportingReviewCenter.sln` in Visual Studio with the .NET 10 SDK. See [the implementation plan](IMPLEMENTATION_PLAN.md) and [the current development status](PROGRESS.md).
+See [implementation phases](IMPLEMENTATION_PLAN.md) and [development status](PROGRESS.md).
