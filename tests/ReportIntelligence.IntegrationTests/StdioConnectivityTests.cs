@@ -15,7 +15,7 @@ public sealed class StdioConnectivityTests
     private static readonly string Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
     [Fact]
-    public async Task ProcessBridgeProxiesAllFiveReadToolsOverRealLoopback()
+    public async Task ProcessBridgeProxiesCatalogAndTeamsReadToolsOverRealLoopback()
     {
         using var host = new LoopbackHost();
         host.UseKestrel(0);
@@ -24,11 +24,8 @@ public sealed class StdioConnectivityTests
         await using var client = await McpClient.CreateAsync(Transport(http.BaseAddress!.Port, Token),
             cancellationToken: timeout.Token);
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
-        Assert.Equal(new[]
-        {
-            "get_change_requests", "get_investigation_results", "get_report_catalog",
-            "get_report_definition", "get_system_status"
-        }, tools.Select(x => x.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(ReportIntelligence.Core.ReadOnlyToolNames.All.Order(StringComparer.Ordinal),
+            tools.Select(x => x.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, tool => Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint));
 
         Assert.Contains("Synthetic demo", await CallAsync("get_system_status"));
@@ -36,6 +33,7 @@ public sealed class StdioConnectivityTests
         Assert.Contains("DepartmentGroup", await CallAsync("get_report_definition", "department-totals"));
         Assert.Contains("RI-103", await CallAsync("get_change_requests"));
         Assert.Contains("DepartmentGroup", await CallAsync("get_investigation_results", "RI-103"));
+        Assert.Contains("\"items\":[]", await CallAsync("get_teams_conversations"));
 
         async Task<string> CallAsync(string name, string? id = null)
         {

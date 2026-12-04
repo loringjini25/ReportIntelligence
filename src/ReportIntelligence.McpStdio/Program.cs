@@ -8,11 +8,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-string[] readTools =
-[
-    "get_system_status", "get_report_catalog", "get_report_definition",
-    "get_change_requests", "get_investigation_results"
-];
+var readTools = ReportIntelligence.Core.ReadOnlyToolNames.All;
 
 if (args.Length > 1 || args.Length == 1 && args[0] != "--environment-token")
 {
@@ -63,10 +59,10 @@ try
             && tool.Annotations is { ReadOnlyHint: true, DestructiveHint: false, OpenWorldHint: false })
         .ToArray();
 
-    if (available.Select(x => x.Name).Distinct(StringComparer.Ordinal).Count() != readTools.Length
-        || available.Length != readTools.Length)
+    if (available.Select(x => x.Name).Distinct(StringComparer.Ordinal).Count() != readTools.Count
+        || available.Length != readTools.Count)
     {
-        Console.Error.WriteLine("The loopback MCP server did not advertise the five expected read-only tools.");
+        Console.Error.WriteLine("The loopback MCP server did not advertise the expected ReportIntelligence read-only tools.");
         return 3;
     }
 

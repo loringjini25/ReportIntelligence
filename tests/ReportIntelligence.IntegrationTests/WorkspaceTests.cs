@@ -74,7 +74,7 @@ public sealed class WorkspaceTests
     }
 
     [Fact]
-    public async Task OfficialMcpClientDiscoversOnlyFiveReadToolsAndReceivesStructuredEvidence()
+    public async Task OfficialMcpClientDiscoversOnlySupportedReadToolsAndReceivesStructuredEvidence()
     {
         using var host = Host();
         using var http = host.CreateClient();
@@ -87,11 +87,8 @@ public sealed class WorkspaceTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
-        Assert.Equal(new[]
-        {
-            "get_change_requests", "get_investigation_results", "get_report_catalog",
-            "get_report_definition", "get_system_status"
-        }, tools.Select(x => x.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(ReportIntelligence.Core.ReadOnlyToolNames.All.Order(StringComparer.Ordinal),
+            tools.Select(x => x.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, tool =>
         {
             Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint);

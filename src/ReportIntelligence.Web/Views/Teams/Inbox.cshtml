@@ -1,0 +1,13 @@
+@model TeamsInboxModel
+@{ ViewData["Title"] = "Request Inbox"; }
+<header class="intro"><div><a asp-action="Index">Teams Monitor</a><h1>Request Inbox</h1><p>Review requests detected in selected Teams conversations.</p></div></header>
+@if (Model.Requests.Items.Count == 0) { <p>There are no active detected requests.</p> }
+@foreach (var request in Model.Requests.Items)
+{
+    <article class="panel pad"><h2><a asp-action="RequestItem" asp-route-id="@request.Id">@request.Title</a></h2>
+        <p>@request.Requester · @request.Category · @request.Priority · @request.Confidence.ToString("P0") · @request.Producer · @request.Status</p>
+        @if (request.Candidates.Count > 0) { <p>Suggested reports: @string.Join(", ", request.Candidates.Select(x => x.Name))</p> }
+        @if (request.MissingInformation.Length > 0) { <p>@request.MissingInformation</p> }
+    </article>
+}
+@if (Model.Requests.NextOffset is { } next) { <a asp-action="Inbox" asp-route-report="@Model.Report" asp-route-offset="@next">Next requests</a> }

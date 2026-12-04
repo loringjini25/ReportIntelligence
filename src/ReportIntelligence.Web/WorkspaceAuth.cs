@@ -18,6 +18,7 @@ public static class WorkspaceAuth
 {
     public const string BrowserRead = "browser-read";
     public const string BrowserReview = "browser-review";
+    public const string TeamsAdmin = "teams-admin";
     public const string MachineRead = "machine-read";
     public const string McpRead = "mcp-read";
     internal const string McpBearer = "McpBearer";
@@ -116,6 +117,12 @@ public static class WorkspaceAuth
                 if (mode.Synthetic) policy.RequireAssertion(_ => true);
                 else policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser().RequireRole(Reviewer);
+            });
+            options.AddPolicy(TeamsAdmin, policy =>
+            {
+                if (mode.Synthetic) policy.RequireAssertion(_ => true);
+                else policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser().RequireRole("Teams.Admin");
             });
             options.AddPolicy(MachineRead, policy =>
                 policy.AddAuthenticationSchemes(machineScheme).RequireAuthenticatedUser().RequireRole(Reader, Reviewer));

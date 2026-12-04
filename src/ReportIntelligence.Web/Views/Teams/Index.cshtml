@@ -1,0 +1,88 @@
+@model TeamsMonitorModel
+@{
+    ViewData["Title"] = "Teams Monitor";
+}
+<header class="intro"><div><h1>Teams Monitor</h1><p>Choose conversations, configure polling, and review synchronization results.</p></div>
+<a asp-action="Inbox">Request inbox</a></header>
+@if (Model.Status is not null) { <p role="status" class="panel pad">@Model.Status</p> }
+@if (Model.Administrator)
+{
+    <section class="panel pad">
+        <h2>Connections</h2>
+        @if (Model.Synthetic || Model.Delegated || Model.Application)
+        {
+            <form method="post" asp-action="Connect" class="teams-controls">
+                @if (Model.Synthetic) { <button name="kind" value="demo">Connect synthetic Teams account</button> }
+                @if (Model.Delegated) { <button name="kind" value="delegated">Sign in to Microsoft Teams</button> }
+                @if (Model.Application) { <button name="kind" value="rsc">Connect configured application</button> }
+            </form>
+        }
+        else { <p>Configure and enable Teams Entra settings on the staging host to connect a real account.</p> }
+        @foreach (var account in Model.Accounts)
+        {
+            <div class="teams-controls">
+                <strong>@account.Name</strong><span>@(account.Connected ? "Connected" : "Disconnected")</span>
+                @if (account.Connected)
+                {
+                    <a asp-action="Index" asp-route-discover="@account.Id">Test connection and discover</a>
+                    <form method="post" asp-action="Disconnect"><input type="hidden" name="account" value="@account.Id" /><button>Disconnect</button></form>
+                }
+            </div>
+        }
+    </section>
+}
+@if (Model.Discovery is { } discovery)
+{
+    <section class="panel pad">
+        <h2>Available conversations</h2>
+        @if (discovery.Sources.Count == 0) { <p>No conversations are available to this connection.</p> }
+        @foreach (var source in discovery.Sources)
+        {
+            <form method="post" asp-action="Select" class="teams-controls">
+                <input type="hidden" name="account" value="@discovery.Account" /><input type="hidden" name="source" value="@source.Key" />
+                <strong>@source.Name</strong><span>@source.Kind</span>
+                <label>History days <input name="history" type="number" min="1" max="365" value="30" required /></label>
+                <label>Interval minutes <input name="minutes" type="number" min="5" max="1440" value="15" required /></label>
+                <label><input name="scheduled" type="checkbox" value="true" /> Scheduled sync</label>
+                <button>Select conversation</button>
+            </form>
+        }
+    </section>
+}
+<section class="panel pad">
+    <h2>Selected conversations</h2>
+    @if (Model.Conversations.Items.Count == 0) { <p>Select a conversation to get started.</p> }
+    @foreach (var item in Model.Conversations.Items)
+    {
+        <div class="teams-controls">
+            <a asp-action="Conversation" asp-route-id="@item.Id">@item.Name</a>
+            <span>@(item.Enabled ? "Enabled" : "Disabled")</span>
+            <span>@(item.Scheduled ? $"Every {item.IntervalMinutes} minutes" : "Manual only")</span>
+            <span>Last successful sync @(item.LastSuccess?.ToString("u") ?? "Pending")</span>
+            @if (Model.Administrator && item.Enabled)
+            {
+                <form method="post" asp-action="Synchronize" asp-route-id="@item.Id"><button>Sync now</button></form>
+                <form method="post" asp-action="Disable" asp-route-id="@item.Id"><button>Disable</button></form>
+            }
+            @if (Model.Administrator && !item.Enabled)
+            {
+                <details><summary>Delete retained data</summary><p>Deletes saved messages, versions, attachment names, and linked requests from this workspace.</p>
+                    <form method="post" asp-action="Purge" asp-route-id="@item.Id"><button>Purge this conversation</button></form>
+                </details>
+            }
+        </div>
+    }
+    @if (Model.Conversations.NextOffset is { } next) { <a asp-action="Index" asp-route-offset="@next">More conversations</a> }
+</section>
+<section class="panel pad">
+    <h2>Recent synchronization</h2>
+    @if (Model.Runs.Items.Count == 0) { <p>There are no runs yet.</p> }
+    @foreach (var run in Model.Runs.Items)
+    {
+        <div class="teams-controls">
+            <a asp-action="Conversation" asp-route-id="@run.ConversationId">Conversation</a>
+            <time>@run.Started.ToString("u")</time><strong>@run.State</strong><span>@run.Messages messages, @run.Requests new requests</span>
+            @if (run.Error is not null) { <span>@run.Error</span> }
+        </div>
+    }
+</section>

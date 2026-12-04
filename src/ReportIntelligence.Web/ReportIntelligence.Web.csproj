@@ -7,6 +7,8 @@
     <ProjectReference Include="../ReportIntelligence.MCP/ReportIntelligence.MCP.csproj" />
     <ProjectReference Include="../ReportIntelligence.PowerBI/ReportIntelligence.PowerBI.csproj" />
     <ProjectReference Include="../ReportIntelligence.SSRS/ReportIntelligence.SSRS.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Teams/ReportIntelligence.Teams.csproj" />
+    <ProjectReference Include="../ReportIntelligence.Worker/ReportIntelligence.Worker.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />

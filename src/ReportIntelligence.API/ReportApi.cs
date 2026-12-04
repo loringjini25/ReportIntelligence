@@ -14,6 +14,7 @@ public static class ReportApi
     public static void MapReportApi(this IEndpointRouteBuilder endpoints, string policy)
     {
         var api = endpoints.MapGroup("/api/v1").RequireAuthorization(policy).RequireRateLimiting("machine");
+        api.MapTeamsApi();
         api.MapGet("/status", (ReadWorkspace workspace) => workspace.Status);
         api.MapGet("/reports", (ReadWorkspace workspace, CancellationToken token, int offset = 0, int limit = 10) =>
             workspace.ReportsAsync(offset, limit, token));

@@ -6,6 +6,8 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
+using ReportIntelligence.Teams;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -180,6 +182,86 @@ public sealed class McpOAuthTests
         }
     }
 
+    [Fact]
+    public async Task TeamsMessagesAndMetadataStayWithinTheConversationGrant()
+    {
+        using var host = new OAuthHost(withResources: true);
+        using var ownerClient = CreateClient(host);
+        ownerClient.DefaultRequestHeaders.Authorization = new("Bearer", Token("Reports.Read", "mcp.read", Audience));
+        await using var scope = host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var context = services.GetRequiredService<IHttpContextAccessor>();
+        context.HttpContext = new DefaultHttpContext { User = FixturePrincipal(Tenant) };
+        var admin = services.GetRequiredService<TeamsAdministration>();
+        var read = services.GetRequiredService<ITeamsRead>();
+        Guid conversation;
+        Guid message;
+        Guid account;
+        try
+        {
+            await admin.ConnectAsync(TeamsConnectionKind.Delegated, "Protected fixture",
+                new("synthetic-access-token", "synthetic-refresh-token", DateTimeOffset.UtcNow.AddHours(1)), default);
+            account = Assert.Single(await admin.AccountsAsync(default)).Id;
+            Assert.True(await admin.SelectAsync(account, "Group//department-demo", 30, 15, false, default));
+            conversation = Assert.Single((await read.ConversationsAsync(0, 10, default)).Items).Id;
+            var sync = services.GetRequiredService<TeamsSync>();
+            Assert.Equal("Succeeded", (await sync.ManualAsync(conversation, default)).State);
+            message = Assert.Single((await read.MessagesAsync(conversation, new(), 0, 10, default)).Items).Id;
+        }
+        finally { context.HttpContext = null; }
+
+        // A grant from another tenant for the same object must have no effect.
+        var db = services.GetRequiredService<WorkspaceDb>();
+        db.ConversationResourceGrants.Add(new()
+            { ConversationId = conversation, TenantId = OtherTenant, ObjectId = OtherObject });
+        await db.SaveChangesAsync();
+
+        using var otherHttp = CreateClient(host);
+        otherHttp.DefaultRequestHeaders.Authorization = new("Bearer", Token("Reports.Read", "mcp.read", Audience, OtherObject.ToString()));
+        await using var other = await ConnectAsync(otherHttp);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var list = await other.CallToolAsync("get_teams_conversations", cancellationToken: timeout.Token);
+        Assert.Empty(list.StructuredContent!.Value.GetProperty("items").EnumerateArray());
+        var search = await other.CallToolAsync("search_teams_messages",
+            new Dictionary<string, object?> { ["text"] = "department" }, cancellationToken: timeout.Token);
+        Assert.Empty(search.StructuredContent!.Value.GetProperty("items").EnumerateArray());
+        var denied = await other.CallToolAsync("get_message_details",
+            new Dictionary<string, object?> { ["messageId"] = message }, cancellationToken: timeout.Token);
+        Assert.True(denied.IsError);
+        Assert.Null(denied.StructuredContent);
+        using var blocked = await otherHttp.GetAsync($"/api/v1/teams/messages/{message}", timeout.Token);
+        Assert.Equal(HttpStatusCode.NotFound, blocked.StatusCode);
+        var owner = await ownerClient.GetFromJsonAsync<JsonElement>($"/api/v1/teams/messages/{message}", timeout.Token);
+        Assert.Contains("Synthetic subtotal screenshot", owner.GetRawText());
+
+        context.HttpContext = new DefaultHttpContext { User = FixturePrincipal(OtherObject.ToString()) };
+        try
+        {
+            Assert.Null(await admin.DiscoverAsync(account, default));
+            Assert.Equal("Unavailable", (await services.GetRequiredService<TeamsSync>().ManualAsync(conversation, default)).State);
+            Assert.Null(await admin.PreviewAsync(message, Guid.NewGuid(), default));
+        }
+        finally { context.HttpContext = null; }
+    }
+
+    [Fact]
+    public void TeamsCredentialsAreProtectedUnderADedicatedDataProtectionPurpose()
+    {
+        using var host = new OAuthHost(withResources: true);
+        var protection = host.Services.GetRequiredService<ITeamsCredentialProtector>();
+        var fixture = new GraphCredential("fixture-access", "fixture-refresh", DateTimeOffset.UtcNow.AddHours(1));
+        var encrypted = protection.Protect(fixture);
+        Assert.DoesNotContain(fixture.AccessToken, encrypted, StringComparison.Ordinal);
+        Assert.DoesNotContain(fixture.RefreshToken!, encrypted, StringComparison.Ordinal);
+        Assert.Equal(fixture, protection.Unprotect(encrypted));
+        var unrelated = host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("Other purpose");
+        Assert.Throws<CryptographicException>(() => unrelated.Unprotect(encrypted));
+    }
+
+    private static ClaimsPrincipal FixturePrincipal(string objectId) => new(new ClaimsIdentity(
+        [new Claim("tid", Tenant), new Claim("oid", objectId), new Claim("roles", "Reports.Review")],
+        "fixture", "oid", "roles"));
+
     private static Dictionary<string, object?> Args(string id) => new() { ["id"] = id };
 
     private static async Task SeedResourcesAsync(OAuthHost host)
@@ -254,6 +336,9 @@ public sealed class McpOAuthTests
             }
 
             if (!withResources) return;
+            services.AddDataProtection().UseEphemeralDataProtectionProvider();
+            services.RemoveAll<ITeamsGraph>();
+            services.AddScoped<ITeamsGraph, TeamsDemoProvider>();
             services.RemoveAll<IDbContextOptionsConfiguration<WorkspaceDb>>();
             services.RemoveAll<DbContextOptions<WorkspaceDb>>();
             var database = Guid.NewGuid().ToString();

@@ -1,0 +1,27 @@
+@using ReportIntelligence.Application
+@model TeamsMessageDetail
+@{ ViewData["Title"] = "Teams message"; }
+<header class="intro"><div><a asp-action="Conversation" asp-route-id="@Model.Message.ConversationId">Conversation Explorer</a><h1>Message from @Model.Message.Author</h1><p>@Model.Message.Created.ToString("u") · Source @Model.Message.SourceId</p></div>
+@if (Model.Message.SourceUrl is { } original) { <a href="@original" rel="noreferrer noopener">Open in Teams</a> }</header>
+<section class="panel pad">
+    <h2>Current message</h2><p>@(Model.Message.Deleted ? "Source message deleted" : Model.Message.Text)</p>
+    @if (Model.Message.ReplyTo is { } parent) { <p>Reply to @parent</p> }
+    @if (Model.Attachments.Count > 0)
+    {
+        <h3>Attachment metadata</h3>
+        <ul>
+            @foreach (var attachment in Model.Attachments)
+            {
+                <li>@attachment.Name · @attachment.ContentType
+                    @if (attachment.PreviewId is { } photo) { <a asp-action="Preview" asp-route-id="@Model.Message.Id" asp-route-attachment="@photo" rel="noopener" target="_blank">Open image</a> }
+                </li>
+            }
+        </ul>
+    }
+</section>
+<section class="panel pad"><h2>Recent versions</h2>
+    @foreach (var version in Model.Versions)
+    {
+        <article><h3>Version @version.Version · @version.Modified.ToString("u")</h3><p>@(version.Deleted ? "Source message deleted" : version.Text)</p></article>
+    }
+</section>

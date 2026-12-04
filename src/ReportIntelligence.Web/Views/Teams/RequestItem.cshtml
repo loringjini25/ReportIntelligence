@@ -1,0 +1,44 @@
+@using ReportIntelligence.Application
+@model TeamsRequestModel
+@{ ViewData["Title"] = Model.Request.Title; }
+<header class="intro"><div><a asp-action="Inbox">Request Inbox</a><h1>@Model.Request.Title</h1>
+    <p>@Model.Request.Id · @Model.Request.Status · @Model.Request.Reported.ToString("u")</p></div>
+    <a asp-action="Conversation" asp-route-id="@Model.Request.ConversationId" asp-route-requestId="@Model.Request.Id">Conversation Explorer</a>
+</header>
+<section class="panel pad">
+    <h2>Classification and mapping</h2>
+    <p>@Model.Request.Category · @Model.Request.Confidence.ToString("P0") · @Model.Request.Producer (@Model.Request.Language)</p>
+    <p>@Model.Request.MissingInformation</p>
+    @if (Model.Request.ExpectedBehavior is { } expected) { <p>Expected behavior: @expected</p> }
+    @if (Model.Request.EffectiveDates.Count > 0) { <p>Stated dates: @string.Join(", ", Model.Request.EffectiveDates)</p> }
+    @if (Model.Request.ResolvedEffectiveDate is { } agreed) { <p>Reviewer-confirmed effective date: @agreed.ToString("yyyy-MM-dd")</p> }
+    @if (Model.Request.InvestigationOutdated) { <p role="status">Later evidence may make the investigation outdated. Review the linked messages.</p> }
+    <ul>@foreach (var item in Model.Request.Candidates) { <li>@item.Name (@item.Format), @string.Join(", ", item.Reasons)</li> }</ul>
+    @if (Model.Reviewer)
+    {
+        <form method="post" asp-action="UpdateRequest" asp-route-id="@Model.Request.Id" class="teams-controls">
+            <input type="hidden" name="version" value="@Model.Request.Version" />
+            <label>Report <select name="report"><option value="">Keep existing mapping</option>
+            @foreach (var item in Model.Reports.Items) { <option value="@item.Id">@item.Name</option> }</select></label>
+            <label>Classification <select name="category"><option value="">Keep current classification</option>
+            @foreach (var c in Enum.GetValues<RequestCategory>()) { <option value="@c">@c</option> }</select></label>
+            <label>Confirm effective date <input name="effectiveDate" type="date" /></label>
+            <button name="action" value="Correct">Save correction</button><button name="action" value="Confirm">Confirm</button>
+            <button name="action" value="Reject">Reject</button>
+        </form>
+        <form method="post" asp-action="UpdateRequest" asp-route-id="@Model.Request.Id" class="teams-controls">
+            <input type="hidden" name="version" value="@Model.Request.Version" />
+            <label>Target request ID in this conversation <input name="mergeInto" maxlength="64" required /></label>
+            <button name="action" value="Merge">Merge into request</button>
+        </form>
+    }
+</section>
+<section class="panel pad"><h2>Source messages</h2>
+    @foreach (var message in Model.Messages.Items) { <p><a asp-action="Message" asp-route-id="@message.Id">@message.Author</a> · @message.Created.ToString("u") · @(message.Deleted ? "Source message deleted" : message.Text)</p> }
+</section>
+@if (Model.Clarifications.Items.Count > 0)
+{
+    <section class="panel pad"><h2>Clarifications</h2>
+    @foreach (var item in Model.Clarifications.Items) { <p>@item.Date.ToString("u") · @(item.Conflict ? "Conflicting clarification" : "Clarification") · @item.Text</p> }
+    </section>
+}

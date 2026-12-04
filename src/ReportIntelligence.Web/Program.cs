@@ -71,6 +71,7 @@ builder.Services.AddScoped<ReadWorkspace>();
 builder.Services.AddControllersWithViews();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.AddTeams(mode);
 builder.Services.AddReportApi();
 builder.Services.AddReportMcp();
 builder.Services.AddWorkspaceAuthentication(builder.Configuration, mode);

@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/ReportIntelligence.Core/ReportIntelligence.Core.csproj" />
+    <ProjectReference Include="../../src/ReportIntelligence.Teams/ReportIntelligence.Teams.csproj" />
     <ProjectReference Include="../../src/ReportIntelligence.PowerBI/ReportIntelligence.PowerBI.csproj" />
     <ProjectReference Include="../../src/ReportIntelligence.SSRS/ReportIntelligence.SSRS.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

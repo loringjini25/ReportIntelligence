@@ -13,7 +13,7 @@ public sealed class WorkspaceResourceGrant
     public required string ResourceId { get; init; }
 }
 
-public sealed class WorkspaceGrants(WorkspaceDb db, IWorkspaceIdentity identity) : IReportAccess
+public sealed class WorkspaceGrants(WorkspaceDb db, IWorkspaceIdentity identity, TeamsConversationAccess conversations) : IReportAccess
 {
     public async Task<IReadOnlySet<string>> ReportIdsAsync(CancellationToken cancellationToken)
     {
@@ -34,7 +34,8 @@ public sealed class WorkspaceGrants(WorkspaceDb db, IWorkspaceIdentity identity)
     {
         if (mode.Synthetic)
         {
-            return db.Investigations;
+            return db.Investigations.Where(i => !db.TeamsRequestDetails.Any(t => t.InvestigationId == i.Id
+                && (t.Intake == IntakeStatus.Rejected || t.Intake == IntakeStatus.Merged)));
         }
 
         if (identity.Subject is not { } subject)
@@ -42,6 +43,9 @@ public sealed class WorkspaceGrants(WorkspaceDb db, IWorkspaceIdentity identity)
             return null;
         }
 
+        var visible = db.Investigations.Where(i => !db.TeamsRequestDetails.Any(t => t.InvestigationId == i.Id)
+            || db.TeamsRequestDetails.Any(t => t.InvestigationId == i.Id && t.Intake != IntakeStatus.Rejected
+                && t.Intake != IntakeStatus.Merged && conversations.Visible().Any(c => c.Id == t.ConversationId)));
         var requests = ResourceIds(subject, WorkspaceResourceKind.Investigation);
         var reports = ResourceIds(subject, WorkspaceResourceKind.Report);
 
@@ -49,12 +53,22 @@ public sealed class WorkspaceGrants(WorkspaceDb db, IWorkspaceIdentity identity)
         if (db.Database.IsSqlServer())
         {
             const string ordinal = "Latin1_General_100_BIN2";
-            return db.Investigations.Where(row =>
+            return visible.Where(row =>
                 requests.Contains(EF.Functions.Collate(row.Id, ordinal))
                 && reports.Contains(EF.Functions.Collate(row.ReportId, ordinal)));
         }
 
-        return db.Investigations.Where(row => requests.Contains(row.Id) && reports.Contains(row.ReportId));
+        return visible.Where(row => requests.Contains(row.Id) && reports.Contains(row.ReportId));
+    }
+
+    internal IQueryable<InvestigationRow>? VisibleQueue(WorkspaceMode mode)
+    {
+        var investigations = VisibleInvestigations(mode);
+        if (mode.Synthetic || investigations is null) return investigations;
+        var selected = conversations.Visible();
+        return db.Investigations.Where(i => investigations.Any(x => x.Id == i.Id)
+            || db.TeamsRequestDetails.Any(x => x.InvestigationId == i.Id && x.Intake != IntakeStatus.Rejected
+                && x.Intake != IntakeStatus.Merged && selected.Any(c => c.Id == x.ConversationId)));
     }
 
     private IQueryable<string> ResourceIds(WorkspaceSubject subject, WorkspaceResourceKind kind) =>

@@ -16,6 +16,7 @@
     <span class="status @item.Request.Status">@StatusLabel.For(item.Request.Status)</span>
 </header>
 
+@if (item.PotentiallyOutdated) { <p class="panel pad" role="status">Later Teams evidence may make this investigation outdated. Review the source before approval.</p> }
 <div class="detail-grid">
     <section class="panel padded"><h2>Original request</h2><blockquote>@item.OriginalMessage</blockquote></section>
     <section class="panel padded"><h2>Finding</h2><p>@item.Finding</p></section>
@@ -46,7 +47,7 @@
             <li><strong>@StatusLabel.For(review.Status)</strong> · @review.Actor · @review.At.ToString("u")</li>
         }
     </ul>
-    @if (Model.CanReview && item.Request.Status == ReviewStatus.Pending && item.Proposed is not null)
+    @if (!item.PotentiallyOutdated && Model.CanReview && item.Request.Status == ReviewStatus.Pending && item.Proposed is not null)
     {
         <p>Decisions update the investigation record. Apply any approved change manually.</p>
         <form method="post" asp-action="Review" asp-route-id="@item.Request.Id" class="actions">

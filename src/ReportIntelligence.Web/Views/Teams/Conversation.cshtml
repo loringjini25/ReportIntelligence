@@ -1,0 +1,37 @@
+@model TeamsConversationModel
+@using ReportIntelligence.Application
+@{ ViewData["Title"] = Model.Context.Conversation.Name; }
+<header class="intro"><div><a asp-action="Index">Teams Monitor</a><h1>@Model.Context.Conversation.Name</h1><p>Conversation Explorer</p></div></header>
+<section class="panel pad">
+    <form method="get" class="teams-controls">
+        <label>Message text <input name="text" value="@Model.Filters.Text" maxlength="100" /></label>
+        <label>Author <input name="author" value="@Model.Filters.Author" maxlength="100" /></label>
+        <label>From (UTC) <input name="from" type="date" value="@Model.Filters.From?.ToString("yyyy-MM-dd")" /></label>
+        <label>Before (UTC) <input name="to" type="date" value="@Model.Filters.To?.ToString("yyyy-MM-dd")" /></label>
+        <label>Report ID <input name="reportId" value="@Model.Filters.ReportId" maxlength="64" /></label>
+        <label>Request ID <input name="requestId" value="@Model.Filters.RequestId" maxlength="64" /></label>
+        <label>Classification <select name="category">
+            <option value="">Any</option>
+            @foreach(var c in Enum.GetValues<RequestCategory>()) { <option value="@c" selected="@(c == Model.Filters.Category ? "selected" : null)">@c</option> }
+        </select></label>
+        <button>Filter messages</button>
+    </form>
+</section>
+@foreach (var message in Model.Context.Messages.Items)
+{
+    <article class="panel pad"><h2><a asp-action="Message" asp-route-id="@message.Id">@message.Author</a></h2>
+        <p><time>@message.Created.ToString("u")</time> · Source @message.SourceId
+            @if (message.ReplyTo is { } parent) { <span> · Reply to @parent</span> }
+            @if (message.Modified > message.Created) { <span> · Edited</span> }
+        </p>
+        <p>@(message.Deleted ? "Source message deleted" : message.Text)</p>
+    </article>
+}
+@if (Model.Context.Messages.Items.Count == 0) { <p>No messages match the current selection.</p> }
+@if (Model.Context.Messages.NextOffset is { } next)
+{
+    <a asp-action="Conversation" asp-route-id="@Model.Context.Conversation.Id" asp-route-offset="@next"
+       asp-route-text="@Model.Filters.Text" asp-route-author="@Model.Filters.Author" asp-route-from="@Model.Filters.From?.ToString("o")"
+       asp-route-to="@Model.Filters.To?.ToString("o")" asp-route-requestId="@Model.Filters.RequestId"
+       asp-route-reportId="@Model.Filters.ReportId" asp-route-category="@Model.Filters.Category">Next messages</a>
+}

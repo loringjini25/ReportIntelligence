@@ -28,7 +28,9 @@
                 @foreach (var request in Model.Requests.Items)
                 {
                     <tr>
-                        <td><a class="request-link" asp-action="RequestDetails" asp-route-id="@request.Id">@request.Title</a>
+                        <td>
+                            @if (request.FromTeams) { <a class="request-link" asp-controller="Teams" asp-action="RequestItem" asp-route-id="@request.Id">@request.Title</a> }
+                            else { <a class="request-link" asp-action="RequestDetails" asp-route-id="@request.Id">@request.Title</a> }
                             <small>@request.Id</small></td>
                         <td><span class="priority @($"priority-{request.Priority}")">P@(request.Priority)</span></td>
                         <td><span class="status @request.Status">@StatusLabel.For(request.Status)</span></td>

@@ -4,7 +4,7 @@ using ReportIntelligence.Core;
 
 namespace ReportIntelligence.Data;
 
-public sealed class WorkspaceDb(DbContextOptions<WorkspaceDb> options) : DbContext(options)
+public sealed partial class WorkspaceDb(DbContextOptions<WorkspaceDb> options) : DbContext(options)
 {
     internal DbSet<InvestigationRow> Investigations => Set<InvestigationRow>();
     internal DbSet<ReviewRow> Reviews => Set<ReviewRow>();
@@ -35,10 +35,11 @@ public sealed class WorkspaceDb(DbContextOptions<WorkspaceDb> options) : DbConte
         grant.Property(x => x.ResourceId).HasMaxLength(64).UseCollation("Latin1_General_100_BIN2");
         grant.ToTable(table => table.HasCheckConstraint("CK_ResourceGrants_ResourceId",
             "DATALENGTH([ResourceId]) > 0 AND DATALENGTH([ResourceId]) = 2 * LEN([ResourceId]) AND [ResourceId] NOT LIKE N'%[^A-Za-z0-9_-]%'"));
+        ConfigureTeams(modelBuilder);
     }
 }
 
-public sealed class WorkspaceDbFactory : IDesignTimeDbContextFactory<WorkspaceDb>
+public sealed partial class WorkspaceDbFactory : IDesignTimeDbContextFactory<WorkspaceDb>
 {
     public WorkspaceDb CreateDbContext(string[] args)
     {
@@ -52,7 +53,7 @@ internal sealed class InvestigationRow
 {
     public required string Id { get; init; }
     public required string Title { get; init; }
-    public required string ReportId { get; init; }
+    public required string ReportId { get; set; }
     public int Priority { get; init; }
     public required string OriginalMessage { get; init; }
     public required string Finding { get; init; }
