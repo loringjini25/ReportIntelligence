@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -54,30 +56,52 @@ public sealed class StdioConnectivityTests
         host.UseKestrel(0);
         using var http = host.CreateClient();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        using var ready = await http.GetAsync("/api/v1/status", timeout.Token);
+        ready.EnsureSuccessStatusCode();
+
         var credential = sendWrongToken ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) : null;
-        var error = await Assert.ThrowsAsync<ClientTransportClosedException>(async () =>
+        var start = new ProcessStartInfo("dotnet")
         {
-            await using var _ = await McpClient.CreateAsync(Transport(http.BaseAddress!.Port, credential),
-                cancellationToken: timeout.Token);
-        });
-        Assert.Contains(sendWrongToken ? "exit code: 3" : "exit code: 2", error.Message);
-        Assert.DoesNotContain(credential ?? Token, error.Message);
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add(BridgePath);
+        start.ArgumentList.Add("--environment-token");
+        start.Environment["REPORTINTELLIGENCE_MCP_PORT"] = http.BaseAddress!.Port.ToString(CultureInfo.InvariantCulture);
+        start.Environment.Remove("Workspace__DemoToken");
+        if (credential is not null) start.Environment["Workspace__DemoToken"] = credential;
+
+        using var process = Process.Start(start)!;
+        try
+        {
+            var stdout = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            var stderr = process.StandardError.ReadToEndAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token);
+            Assert.Equal(sendWrongToken ? 3 : 2, process.ExitCode);
+            Assert.Empty(await stdout);
+            Assert.DoesNotContain(credential ?? Token, await stderr);
+        }
+        finally
+        {
+            if (!process.HasExited) process.Kill();
+        }
     }
 
-    private static StdioClientTransport Transport(int port, string? token)
+    private static string BridgePath => Path.Combine(AppContext.BaseDirectory, "Bridge", "ReportIntelligence.McpStdio.dll");
+
+    private static StdioClientTransport Transport(int port, string token)
     {
         var env = StdioClientTransportOptions.GetDefaultEnvironmentVariables();
-        env.Remove("Workspace__DemoToken");
         env["REPORTINTELLIGENCE_MCP_PORT"] = port.ToString(CultureInfo.InvariantCulture);
-        if (token is not null)
-        {
-            env["Workspace__DemoToken"] = token;
-        }
+        env["Workspace__DemoToken"] = token;
 
         return new(new()
         {
             Command = "dotnet",
-            Arguments = [Path.Combine(AppContext.BaseDirectory, "Bridge", "ReportIntelligence.McpStdio.dll"), "--environment-token"],
+            Arguments = [BridgePath, "--environment-token"],
             InheritEnvironmentVariables = false,
             EnvironmentVariables = env
         });
