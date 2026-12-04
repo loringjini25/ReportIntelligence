@@ -1,0 +1,12 @@
+{
+  "name": "report-intelligence-local",
+  "interface": { "displayName": "ReportIntelligence Local" },
+  "plugins": [
+    {
+      "name": "report-intelligence",
+      "source": { "source": "local", "path": "./plugins/report-intelligence" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

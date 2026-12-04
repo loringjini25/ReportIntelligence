@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "report_intelligence": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["${PLUGIN_ROOT}/server/ReportIntelligence.McpStdio.dll"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

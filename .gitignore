@@ -17,4 +17,6 @@ appsettings.*.Local.json
 *.log
 *.pbix
 private-samples/
+*.dpapi
+/plugins/report-intelligence/server/
 [Bb]ackups/

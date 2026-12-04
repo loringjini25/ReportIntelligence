@@ -35,10 +35,20 @@ jobs:
           jq -e '[.projects[] | (.frameworks // [])[] | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | .vulnerabilities[]?] | length == 0' artifacts/nuget-audit.json
       - name: Publish application artifact
         run: dotnet publish src/ReportIntelligence.Web --configuration Release --no-build --output artifacts/app
+      - name: Package the local desktop plugin
+        run: |
+          mkdir -p artifacts/desktop-plugin
+          cp plugins/report-intelligence/plugin.json plugins/report-intelligence/mcp.json artifacts/desktop-plugin/
+          dotnet publish src/ReportIntelligence.McpStdio --configuration Release --no-build --output artifacts/desktop-plugin/server
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ReportIntelligence
           path: artifacts/app
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ReportIntelligence-Desktop-Plugin
+          path: artifacts/desktop-plugin
           if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
