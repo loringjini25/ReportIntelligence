@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace ReportIntelligence.Core;
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReportFormat>))]
 public enum ReportFormat { PBIX, PBIP, RDL }
 
 public sealed record Evidence(string Kind, string Component, string Detail);
@@ -9,6 +12,7 @@ public sealed record ReportSummary(string Id, string Name, ReportFormat Format, 
 public sealed record ReportInspection(
     ReportSummary Report, IReadOnlyList<Evidence> Evidence, IReadOnlyList<string> Limitations);
 
+[JsonConverter(typeof(JsonStringEnumConverter<ReviewStatus>))]
 public enum ReviewStatus { Pending, Approved, Rejected, RevisionRequested, NeedsClarification }
 public enum ReviewDecision { Approve, Reject, RequestRevision }
 

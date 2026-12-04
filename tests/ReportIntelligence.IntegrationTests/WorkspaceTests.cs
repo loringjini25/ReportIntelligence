@@ -101,6 +101,10 @@ public sealed class WorkspaceTests
             new Dictionary<string, object?> { ["id"] = "department-totals" }, cancellationToken: timeout.Token);
         Assert.NotEqual(true, result.IsError);
         Assert.Contains("DepartmentGroup", result.StructuredContent!.Value.GetRawText());
+        Assert.Equal("RDL", result.StructuredContent.Value.GetProperty("report").GetProperty("format").GetString());
+        var page = await client.CallToolAsync("get_report_catalog",
+            new Dictionary<string, object?> { ["limit"] = 1 }, cancellationToken: timeout.Token);
+        Assert.Equal(1, page.StructuredContent!.Value.GetProperty("nextOffset").GetInt32());
         var rejected = await client.CallToolAsync("get_report_definition",
             new Dictionary<string, object?> { ["id"] = "../private" }, cancellationToken: timeout.Token);
         Assert.True(rejected.IsError);
