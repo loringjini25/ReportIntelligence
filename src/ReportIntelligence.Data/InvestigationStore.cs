@@ -4,11 +4,18 @@ using ReportIntelligence.Core;
 
 namespace ReportIntelligence.Data;
 
-public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock) : IInvestigationReader, IReviewWorkflow
+public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock, WorkspaceMode mode, WorkspaceGrants grants)
+    : IInvestigationReader, IReviewWorkflow
 {
     public async Task<Page<RequestSummary>> ListAsync(int offset, int limit, CancellationToken cancellationToken)
     {
-        var rows = await db.Investigations.AsNoTracking().OrderBy(x => x.Priority).ThenBy(x => x.Id)
+        var visible = grants.VisibleInvestigations(mode);
+        if (visible is null)
+        {
+            return new([], null);
+        }
+
+        var rows = await visible.AsNoTracking().OrderBy(x => x.Priority).ThenBy(x => x.Id)
             .Skip(offset).Take(limit + 1)
             .Select(x => new RequestSummary(x.Id, x.Title, x.ReportId, x.Priority, x.Status))
             .ToListAsync(cancellationToken);
@@ -17,7 +24,8 @@ public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock) : IIn
 
     public async Task<Investigation?> FindAsync(string id, CancellationToken cancellationToken)
     {
-        var row = await db.Investigations.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var visible = grants.VisibleInvestigations(mode);
+        var row = visible is null ? null : await visible.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (row is null)
         {
             return null;
@@ -40,7 +48,8 @@ public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock) : IIn
             return ReviewOutcome.Conflict;
         }
 
-        var row = await db.Investigations.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var visible = grants.VisibleInvestigations(mode);
+        var row = visible is null ? null : await visible.AsTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (row is null)
         {
             return ReviewOutcome.Missing;

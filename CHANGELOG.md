@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a desktop plugin package and authenticated STDIO bridge while preserving Streamable HTTP. Verified all five tools from a separate Codex CLI process.
+- Added deny-by-default resource grants keyed by the Entra tenant and user, with a SQL Server migration and cross-resource authorization tests.
+- Documented ChatGPT Desktop local installation, Plus limitations, Codex and compatible clients, and staging OAuth troubleshooting.
+
 - Added the .NET 10 solution and GitHub Actions build, xUnit tests, audit, secret scan and build artifact.
 - Added a local reporting workspace with a synthetic three-format catalog, findings, code comparison and review history.
 - Added a separate application database model and SQL Server migration.

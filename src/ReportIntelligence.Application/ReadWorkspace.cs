@@ -27,22 +27,35 @@ public sealed record WorkspaceMode(bool Synthetic)
         Synthetic ? "Synthetic demo" : "Empty workspace", "Read-only", false, Enum.GetNames<ReportFormat>());
 }
 
-public sealed class ReadWorkspace(IReportCatalog catalog, IInvestigationReader investigations, WorkspaceMode mode)
+public sealed class ReadWorkspace(
+    IReportCatalog catalog, IInvestigationReader investigations, WorkspaceMode mode, IReportAccess access)
 {
     public const int PageLimit = 20;
     public const int MaxOffset = 10_000;
     public SystemStatus Status => mode.Status;
 
-    public Page<ReportSummary> Reports(int offset, int limit)
+    public async Task<Page<ReportSummary>> ReportsAsync(int offset, int limit, CancellationToken cancellationToken)
     {
         offset = BoundOffset(offset);
         limit = BoundLimit(limit);
-        var reports = catalog.Reports.Skip(offset).Take(limit + 1).Select(x => x.Report).ToArray();
+
+        IEnumerable<ReportInspection> visible = catalog.Reports;
+        if (!mode.Synthetic && catalog.Reports.Count > 0)
+        {
+            var ids = await access.ReportIdsAsync(cancellationToken);
+            visible = visible.Where(item => ids.Contains(item.Report.Id));
+        }
+
+        var reports = visible.Skip(offset).Take(limit + 1).Select(x => x.Report).ToArray();
         return new(reports.Take(limit).ToArray(), NextOffset(offset, limit, reports.Length));
     }
 
-    public ReportInspection? Report(string id) =>
-        ValidId(id) ? catalog.Reports.FirstOrDefault(x => x.Report.Id == id) : null;
+    public async Task<ReportInspection?> ReportAsync(string id, CancellationToken cancellationToken)
+    {
+        var report = ValidId(id) ? catalog.Reports.FirstOrDefault(x => x.Report.Id == id) : null;
+        return report is not null && (mode.Synthetic || await access.CanReadReportAsync(id, cancellationToken))
+            ? report : null;
+    }
 
     public Task<Page<RequestSummary>> RequestsAsync(int offset, int limit, CancellationToken cancellationToken) =>
         investigations.ListAsync(BoundOffset(offset), BoundLimit(limit), cancellationToken);

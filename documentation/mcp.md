@@ -1,29 +1,80 @@
-# Read-only MCP and API
+# Connect to ReportIntelligence MCP
 
-The ASP.NET Core host serves Streamable HTTP at /mcp. Run the local demo from a shell with a random, per-session credential. For PowerShell:
-
-```powershell
-$bytes = New-Object byte[] 32
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-$env:Workspace__DemoToken = [Convert]::ToBase64String($bytes)
-dotnet run --project src/ReportIntelligence.Web --launch-profile 'Local demo'
-```
-
-In your local MCP client, configure Streamable HTTP, the endpoint http://127.0.0.1:5074/mcp, and the Authorization header with Bearer followed by the generated token. Pass it through the client's local secret configuration. The same credential grants read access to /api/v1/status, /api/v1/reports, /api/v1/reports/{id}, /api/v1/requests, /api/v1/requests/{id}, and /openapi/v1.json. Use the catalog and request tool offsets for pagination. Page size is capped at 20. The service applies endpoint authorization, a shared rate limit, bounded responses, and MCP tool audit logs with tool name, actor and request trace ID.
+The five tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results.
 
 | Tool | Result |
 | --- | --- |
-| get_system_status | Workspace mode, read access and supported report formats |
-| get_report_catalog | Paged report catalog |
-| get_report_definition | A report's static evidence and inspection limits |
-| get_change_requests | Requests ordered by priority |
-| get_investigation_results | A saved investigation, proposal, validation notes, and review history |
+| get_system_status | Workspace mode, read access, and supported report formats |
+| get_report_catalog | Paged report metadata |
+| get_report_definition | Static evidence and limits for a catalog ID |
+| get_change_requests | Paged requests in priority order |
+| get_investigation_results | Saved findings, proposal, validation notes, and review history |
 
-## ChatGPT connection status
+## ChatGPT Plus and desktop eligibility
 
-The official C# MCP SDK client exercises authenticated discovery and calls in the integration suite. The local demo token is intended for local clients. ChatGPT plugins support Streamable HTTP and OAuth subject to workspace controls and network reachability. For a remote staging test, set Mcp__ResourceUrl to the exact HTTPS endpoint ending in /mcp. Configure an Entra delegated scope named mcp.read on the API registration with Application ID URI api://<API client ID>. The MCP endpoint publishes Protected Resource Metadata and requires a signed API access token with both this delegated scope and the Reports.Read or Reports.Review role. Discovery and role, scope, and audience validation are covered with locally signed fixture tokens. Complete the acceptance test in the target ChatGPT workspace with an approved OAuth client registration and a reachable endpoint or approved Secure MCP Tunnel. Validate the identity provider metadata and token exchange before permitting organizational data. Keep the loopback demo private.
+OpenAI documents custom server creation in ChatGPT web for Business and Enterprise/Edu, and describes limited read/fetch connections for Pro. Plus is outside the documented custom-server creation path. Codex is included in Plus and can connect directly to the authenticated local server. The verified AI client is Codex CLI signed in with ChatGPT. ChatGPT Desktop plugin invocation and live Entra token exchange remain unverified. [Custom MCP plan availability](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) · [Codex plan availability](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
 
-- [ChatGPT custom MCP server guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
-- [OpenAI plugin authentication](https://developers.openai.com/plugins/build/auth)
-- [Official C# SDK](https://csharp.sdk.modelcontextprotocol.io/)
+A local desktop marketplace is a separate packaging and installation path. OpenAI documents it for eligible Work and Codex surfaces in the desktop app. Use it when Plugins Directory offers local sources for your account and the chat runs on this device. Publishing desktop-only STDIO plugins through the OpenAI directory requires approved partner access. [Local plugin installation](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually) · [Desktop-only submission](https://developers.openai.com/plugins/deploy/desktop-only)
+
+## Start the private Windows demo
+
+From the repository root, run the following in PowerShell and leave the terminal running. Use a supported .NET 10 SDK.
+
+```powershell
+.\scripts\Start-ReportIntelligenceDesktopDemo.ps1
+```
+
+The script supplies a new random token to the demo host and stores an encrypted copy at `%LOCALAPPDATA%\ReportIntelligence\mcp-demo.dpapi`. The Windows launcher can decrypt it only under the same Windows user on that machine. Restart MCP clients after rotating the token. Stop the demo with Ctrl+C. The credential is specific to that server run.
+
+Use `http://127.0.0.1:5074/mcp` for local Streamable HTTP and `http://127.0.0.1:5074` for the dashboard. Keep both on loopback. The demo contains synthetic data and resets its review history on restart.
+
+## Connect Codex CLI over Streamable HTTP
+
+In a second PowerShell terminal in the repository root, load the token into that process without printing it. The setup script in the first terminal creates the credential file.
+
+```powershell
+Add-Type -AssemblyName System.Security
+$path = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ReportIntelligence\mcp-demo.dpapi'
+$secret = [Security.Cryptography.ProtectedData]::Unprotect(
+    [IO.File]::ReadAllBytes($path), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+try { $env:Workspace__DemoToken = [Convert]::ToBase64String($secret) }
+finally { [Array]::Clear($secret, 0, $secret.Length) }
+
+codex login status
+codex exec --ephemeral --sandbox read-only -c 'mcp_servers.report_intelligence.url=http://127.0.0.1:5074/mcp' -c 'mcp_servers.report_intelligence.bearer_token_env_var=Workspace__DemoToken' 'Use ReportIntelligence to list the synthetic report catalog and retrieve investigation RI-103.'
+```
+
+For a persistent Codex entry, copy the [sample TOML section](../configuration/codex-mcp.toml.example) into your Codex config. Start Codex from a process that has the environment variable. The config stores the variable name only. An environment token also works on other platforms. Start the ASP.NET Core demo with a generated token and start the CLI from the same parent environment. [Codex MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+
+## Connect a local desktop plugin
+
+1. With the desktop demo running, publish the launcher into the repository plugin folder from a second terminal.
+
+   ```powershell
+   dotnet publish src/ReportIntelligence.McpStdio --configuration Release --output plugins/report-intelligence/server
+   ```
+
+2. Open the repository as a local project in the ChatGPT desktop app. Restart the app so it reads [the repository marketplace](../.agents/plugins/marketplace.json). Open **Plugins Directory**, select **ReportIntelligence Local**, and install **ReportIntelligence** if the local source is available to you.
+3. Open a fresh chat running **on this device** in Work or Codex, select `@ReportIntelligence`, and ask for the synthetic catalog and RI-103.
+4. Confirm an actual tool call returned the IDs `department-totals`, `reservations`, and `weekly-revenue`, and the RI-103 proposal uses `DepartmentGroup`. A successful installation or tool listing alone is insufficient to verify an invocation.
+
+The portable [plugin manifest](../plugins/report-intelligence/plugin.json) and [MCP configuration](../plugins/report-intelligence/mcp.json) are bundled with the STDIO launcher in the **ReportIntelligence-Desktop-Plugin** GitHub Actions artifact. The ASP.NET Core demo must also be running. Keep the published launcher files in the plugin directory before installing or refreshing its cached copy. For a direct Codex Desktop STDIO entry, use command `dotnet` and the absolute path to the published `ReportIntelligence.McpStdio.dll` as its first argument. The launcher uses the same Windows credential file. [Portable plugin structure](https://developers.openai.com/plugins/build/plugins)
+
+## Connect another compatible client
+
+- **HTTP:** Set Streamable HTTP, the URL `http://127.0.0.1:5074/mcp`, and `Authorization: Bearer <local demo token>` using the client's secret field. For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter the URL and bearer header, connect, and use **Tools** to list and call the five tools. Open the Inspector URL from its own terminal and keep its proxy on loopback. [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
+- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the five named read tools even if the upstream advertises others.
+
+The demo token also authorizes the read-only API at `/api/v1` and OpenAPI at `/openapi/v1.json`. Use `nextOffset` to continue a tool page. Page sizes are capped at 20. Audit records record the tool name, actor, and request trace.
+
+## Verify remote OAuth in authorized staging
+
+Use an isolated HTTPS staging instance and a dedicated application database. Use approved synthetic fixtures only. Keep the loopback demo private. If only MCP should be reachable through a staging ingress, allow `/mcp` and `/.well-known/oauth-protected-resource/mcp` and keep dashboard and API routes internal.
+
+1. Apply the reviewed [application migration](deployment.md). Use distinct Entra browser and API registrations and approved test-only credentials. Configure v2 access tokens for the API. Expose the delegated scope `api://<API client ID>/mcp.read`. Assign the test user `Reports.Read` or `Reports.Review` on the API enterprise application. Use the exact client redirect URL supplied by the chosen client and authorize the delegated API scope. [Microsoft Entra API scopes](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-configure-app-expose-web-apis)
+2. Set `Workspace__Synthetic=false`, `Mcp__ResourceUrl=https://<staging-host>/mcp`, and the exact hostname in `AllowedHosts`. Set the Entra and application database values from [the staging template](../configuration/staging.env.example), with secrets supplied at runtime.
+3. Make an unauthenticated MCP POST. Expect HTTP 401 and a Bearer challenge containing `resource_metadata`. GET that URL and verify `resource`, the tenant-specific v2 issuer in `authorization_servers`, and the full delegated scope in `scopes_supported`. Open the issuer's OIDC discovery document at `https://login.microsoftonline.com/<tenant-id>/v2.0/.well-known/openid-configuration` and verify the issuer and client-required PKCE metadata.
+4. In an eligible ChatGPT web account, open **Plugins**, select **+ → Add custom MCP server**, select an authorized Secure MCP Tunnel or approved staging endpoint, then select **OAuth**. Use the registered client settings and complete interactive sign-in and consent. Alternatively start a compatible OAuth MCP client that supports your Entra client registration.
+5. In the new chat, ask the plugin to run `get_system_status`; check the tool actually returns the status. Test `get_report_catalog` before granting resources to verify it returns an empty list. To verify remote retrieval of evidence, provision only controlled staging fixtures and matching resource grants before calling the catalog and investigation tools. Record client surface, tool names, test result and audit trace ID without recording bearer tokens. [ChatGPT plugin connection](https://developers.openai.com/plugins/deploy/connect-chatgpt) · [OAuth requirements](https://developers.openai.com/plugins/build/auth) · [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+
+No authorized staging Entra configuration was supplied for this verification. Automated tests exercise discovery, signed fixture-token role/scope/audience checks, and resource segregation. See [MCP troubleshooting](mcp-troubleshooting.md).

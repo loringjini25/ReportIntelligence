@@ -19,7 +19,7 @@ Apply the reviewed script to the application database. The host does not automat
 
 Use a single-tenant browser app registration and a distinct API registration with v2 access tokens. Configure the browser redirect URI ending in /signin-oidc and app roles Reports.Read and Reports.Review. Assign those roles only to approved test users. Use the environment settings in [the configuration template](../configuration/staging.env.example). Keep secrets in the deployment secret store. Bind HTTPS and set AllowedHosts to the exact host names.
 
-The current non-demo host starts with an empty report catalog. Per-report and per-conversation authorization, tenant consent, and the production integration gates are tracked in [PROGRESS.md](../PROGRESS.md).
+The current non-demo host starts with an empty report catalog. Provision the [resource grants](resource-access.md) migration before exposing any real reporting data. Future conversation authorization, tenant consent, and production integration gates are tracked in [PROGRESS.md](../PROGRESS.md).
 
 ## Offline installation
 

@@ -15,9 +15,10 @@ public static class ReportApi
     {
         var api = endpoints.MapGroup("/api/v1").RequireAuthorization(policy).RequireRateLimiting("machine");
         api.MapGet("/status", (ReadWorkspace workspace) => workspace.Status);
-        api.MapGet("/reports", (ReadWorkspace workspace, int offset = 0, int limit = 10) => workspace.Reports(offset, limit));
-        api.MapGet("/reports/{id}", (ReadWorkspace workspace, string id) =>
-            workspace.Report(id) is { } report ? Results.Ok(report) : Results.NotFound())
+        api.MapGet("/reports", (ReadWorkspace workspace, CancellationToken token, int offset = 0, int limit = 10) =>
+            workspace.ReportsAsync(offset, limit, token));
+        api.MapGet("/reports/{id}", async (ReadWorkspace workspace, string id, CancellationToken token) =>
+            await workspace.ReportAsync(id, token) is { } report ? Results.Ok(report) : Results.NotFound())
             .Produces<ReportInspection>().Produces(StatusCodes.Status404NotFound);
         api.MapGet("/requests", (ReadWorkspace workspace, CancellationToken token, int offset = 0, int limit = 10) =>
             workspace.RequestsAsync(offset, limit, token));

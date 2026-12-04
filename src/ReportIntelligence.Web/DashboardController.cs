@@ -16,10 +16,11 @@ public sealed class DashboardController(
     [HttpGet("/")]
     public async Task<IActionResult> Index(int offset, CancellationToken cancellationToken) =>
         View(new DashboardModel(workspace.Status, await workspace.RequestsAsync(offset, 10, cancellationToken),
-            workspace.Reports(0, ReadWorkspace.PageLimit)));
+            await workspace.ReportsAsync(0, ReadWorkspace.PageLimit, cancellationToken)));
 
     [HttpGet("/reports/{id}")]
-    public IActionResult Report(string id) => workspace.Report(id) is { } report ? View(report) : NotFound();
+    public async Task<IActionResult> Report(string id, CancellationToken cancellationToken) =>
+        await workspace.ReportAsync(id, cancellationToken) is { } report ? View(report) : NotFound();
 
     [HttpGet("/requests/{id}")]
     public async Task<IActionResult> RequestDetails(string id, CancellationToken cancellationToken)
@@ -28,7 +29,8 @@ public sealed class DashboardController(
         if (item is null) return NotFound();
 
         var allowed = await authorization.AuthorizeAsync(User, WorkspaceAuth.BrowserReview);
-        return View(new InvestigationModel(item, workspace.Report(item.Request.ReportId)?.Report, allowed.Succeeded));
+        var report = await workspace.ReportAsync(item.Request.ReportId, cancellationToken);
+        return View(new InvestigationModel(item, report?.Report, allowed.Succeeded));
     }
 
     [HttpPost("/requests/{id}/review")]

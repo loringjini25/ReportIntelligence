@@ -11,7 +11,7 @@ dotnet restore ReportIntelligence.sln
 dotnet run --project src/ReportIntelligence.Web --launch-profile 'Local demo'
 ```
 
-Open [the local dashboard](http://127.0.0.1:5074). Review decisions reset when the demo restarts. The demo browser UI is loopback-only and uses bundled synthetic data. Enable the API and MCP with a generated local token as described in the [MCP guide](documentation/mcp.md).
+Open [the local dashboard](http://127.0.0.1:5074). Review decisions reset when the demo restarts. The demo browser UI is loopback-only and uses bundled synthetic data. Connect Codex or a compatible MCP client, or build the local desktop plugin, using the [authenticated MCP setup](documentation/mcp.md).
 
 ## Verify
 

@@ -61,6 +61,9 @@ builder.Services.AddSingleton<IReportCatalog>(_ =>
             Sample("RDL/DepartmentTotals.rdl"))
     ]);
 });
+builder.Services.AddScoped<IWorkspaceIdentity, AuthenticatedWorkspaceIdentity>();
+builder.Services.AddScoped<WorkspaceGrants>();
+builder.Services.AddScoped<IReportAccess>(x => x.GetRequiredService<WorkspaceGrants>());
 builder.Services.AddScoped<InvestigationStore>();
 builder.Services.AddScoped<IInvestigationReader>(x => x.GetRequiredService<InvestigationStore>());
 builder.Services.AddScoped<IReviewWorkflow>(x => x.GetRequiredService<InvestigationStore>());

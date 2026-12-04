@@ -4,4 +4,6 @@ A single ASP.NET Core host serves the MVC dashboard, read-only API, and MCP Stre
 
 The application processes data from configured sources. Report adapters produce capability and evidence records. Review actions write a status and an audit event in the application store. There is no execution path from a proposal or approval to a monitored source.
 
-The initial local demonstration uses bundled synthetic data and an in-memory application database. Production setup requires a separate SQL Server database, enforced authentication, per-resource access control before ingesting real data, and credentials provisioned outside source control.
+The local demonstration uses bundled synthetic data, a loopback boundary, and an in-memory application database. The standalone STDIO launcher discovers the same five tools over authenticated loopback HTTP and forwards only those tool calls. The host stays the authentication, audit and data-access boundary for both transports.
+
+Non-demo report and investigation access uses Entra tenant/object claims and resource grants from the separate SQL Server application database. This restriction is applied before pagination or loading investigation details, and applies to the browser, API and MCP. The desktop plugin contains the launcher and portable manifests. Local credentials live in the process environment or the current Windows user's DPAPI store. See [resource access](documentation/resource-access.md).

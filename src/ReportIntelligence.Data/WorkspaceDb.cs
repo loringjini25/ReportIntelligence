@@ -8,6 +8,7 @@ public sealed class WorkspaceDb(DbContextOptions<WorkspaceDb> options) : DbConte
 {
     internal DbSet<InvestigationRow> Investigations => Set<InvestigationRow>();
     internal DbSet<ReviewRow> Reviews => Set<ReviewRow>();
+    public DbSet<WorkspaceResourceGrant> ResourceGrants => Set<WorkspaceResourceGrant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,12 @@ public sealed class WorkspaceDb(DbContextOptions<WorkspaceDb> options) : DbConte
         review.Property(x => x.InvestigationId).HasMaxLength(64);
         review.Property(x => x.Actor).HasMaxLength(128);
         review.HasOne<InvestigationRow>().WithMany().HasForeignKey(x => x.InvestigationId);
+
+        var grant = modelBuilder.Entity<WorkspaceResourceGrant>();
+        grant.HasKey(x => new { x.TenantId, x.ObjectId, x.Kind, x.ResourceId });
+        grant.Property(x => x.ResourceId).HasMaxLength(64).UseCollation("Latin1_General_100_BIN2");
+        grant.ToTable(table => table.HasCheckConstraint("CK_ResourceGrants_ResourceId",
+            "DATALENGTH([ResourceId]) > 0 AND DATALENGTH([ResourceId]) = 2 * LEN([ResourceId]) AND [ResourceId] NOT LIKE N'%[^A-Za-z0-9_-]%'"));
     }
 }
 

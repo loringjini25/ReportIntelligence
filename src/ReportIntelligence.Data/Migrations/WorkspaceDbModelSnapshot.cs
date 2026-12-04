@@ -108,6 +108,30 @@ namespace ReportIntelligence.Data.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("ReportIntelligence.Data.WorkspaceResourceGrant", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResourceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("TenantId", "ObjectId", "Kind", "ResourceId");
+
+                    b.ToTable("ResourceGrants", t =>
+                        {
+                            t.HasCheckConstraint("CK_ResourceGrants_ResourceId", "DATALENGTH([ResourceId]) > 0 AND DATALENGTH([ResourceId]) = 2 * LEN([ResourceId]) AND [ResourceId] NOT LIKE N'%[^A-Za-z0-9_-]%'");
+                        });
+                });
+
             modelBuilder.Entity("ReportIntelligence.Data.ReviewRow", b =>
                 {
                     b.HasOne("ReportIntelligence.Data.InvestigationRow", null)
