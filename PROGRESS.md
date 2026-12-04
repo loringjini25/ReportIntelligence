@@ -8,7 +8,7 @@
 - Added deny-by-default resource grants by Entra tenant and object ID. The report list, findings, proposals, histories, and browser review workflow apply the same grants. The SQL Server migration script was generated locally.
 - The 29 xUnit tests cover existing functionality, the spawned STDIO process with real loopback transport, missing and invalid credentials, OAuth metadata and fixture JWT checks, and resource isolation before pagination.
 
-ChatGPT Desktop installation and invocation were not verified on this account. OpenAI's published custom-server creation path does not list Plus. The verified alternative is Codex CLI. Remote Entra token exchange needs an authorized staging registration and test account. See the [connection and plan guide](documentation/mcp.md), [troubleshooting](documentation/mcp-troubleshooting.md), and [resource grants](documentation/resource-access.md).
+ChatGPT Desktop installation and invocation were not verified on this account. OpenAI's published custom-server creation path does not list Plus. The verified alternative is Codex CLI. The public Entra organizations metadata responded and omitted the PKCE methods field. Remote discovery and token exchange still need an authorized staging registration and test account. See the [connection and plan guide](documentation/mcp.md), [troubleshooting](documentation/mcp-troubleshooting.md), and [resource grants](documentation/resource-access.md).
 
 ## Earlier foundation
 
