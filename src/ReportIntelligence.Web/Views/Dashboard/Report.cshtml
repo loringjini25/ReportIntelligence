@@ -1,0 +1,32 @@
+@model ReportInspection
+@{
+    ViewData["Title"] = Model.Report.Name;
+}
+<a class="back" asp-action="Index">← Workspace</a>
+<header class="intro">
+    <div><h1>@Model.Report.Name</h1><p>@Model.Report.Coverage</p></div>
+    <span class="format @Model.Report.Format">@Model.Report.Format</span>
+</header>
+<section class="panel padded">
+    <h2>Inspection coverage</h2>
+    <ul>
+    @foreach (var limitation in Model.Limitations)
+    {
+        <li>@limitation</li>
+    }
+    </ul>
+</section>
+<section class="panel" aria-labelledby="evidence">
+    <div class="panel-head"><h2 id="evidence">Source evidence</h2></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">Type</th><th scope="col">Component</th><th scope="col">Detail</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Evidence)
+            {
+                <tr><td>@item.Kind</td><td>@item.Component</td><td class="evidence">@item.Detail</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

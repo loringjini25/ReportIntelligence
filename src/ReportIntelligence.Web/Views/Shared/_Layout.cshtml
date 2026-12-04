@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · ReportIntelligence</title>
+    <link rel="stylesheet" href="~/workspace.css" asp-append-version="true">
+</head>
+<body>
+    <header class="header">
+        <nav class="shell topbar" aria-label="Main navigation">
+            <a class="wordmark" asp-controller="Dashboard" asp-action="Index">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+                ReportIntelligence
+            </a>
+            <a asp-controller="Dashboard" asp-action="Index">Workspace</a>
+        </nav>
+    </header>
+    <main class="shell main">
+        @RenderBody()
+    </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "evidence": [
+    { "kind": "PBIR visual", "component": "Weekly revenue matrix", "detail": "Rows group by Calendar[Week]." },
+    { "kind": "Semantic model measure", "component": "Prior Year Revenue", "detail": "CALCULATE([Revenue], FILTER(ALL('Calendar'), 'Calendar'[Year] = MAX('Calendar'[Year]) - 1))" }
+  ]
+}

@@ -1,0 +1,142 @@
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using ReportIntelligence.API;
+using ReportIntelligence.Application;
+using ReportIntelligence.Core;
+using ReportIntelligence.Data;
+using ReportIntelligence.Infrastructure;
+using ReportIntelligence.MCP;
+using ReportIntelligence.PowerBI;
+using ReportIntelligence.SSRS;
+using ReportIntelligence.Web;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+var mode = new WorkspaceMode(builder.Configuration.GetValue<bool>("Workspace:Synthetic"));
+if (mode.Synthetic && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+{
+    throw new InvalidOperationException("The synthetic workspace requires the Development environment.");
+}
+
+builder.Host.UseSerilog((_, log) => log.MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("ModelContextProtocol", Serilog.Events.LogEventLevel.Warning)
+    .WriteTo.Console());
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 32 * 1024);
+builder.Services.AddSingleton(mode);
+builder.Services.AddSingleton(TimeProvider.System);
+var demoDatabase = $"Demo-{Guid.NewGuid():N}";
+builder.Services.AddDbContext<WorkspaceDb>(options =>
+{
+    if (mode.Synthetic)
+    {
+        options.UseInMemoryDatabase(demoDatabase);
+    }
+    else
+    {
+        var connection = builder.Configuration.GetConnectionString("Workspace")
+            ?? throw new InvalidOperationException("Configure the application SQL Server database.");
+        options.UseSqlServer(connection);
+    }
+});
+builder.Services.AddSingleton<IReportCatalog>(_ =>
+{
+    if (!mode.Synthetic)
+    {
+        return new ReportCatalog([]);
+    }
+
+    var root = Path.Combine(AppContext.BaseDirectory, "Samples");
+    string Sample(string path) => Path.Combine(root, path);
+    return new ReportCatalog(
+    [
+        new PbixExportInspector().Inspect(new("weekly-revenue", "Weekly revenue", ReportFormat.PBIX, "Export evidence"),
+            Sample("PBIX/weekly-revenue.export.json")),
+        new PbipInspector().Inspect(new("reservations", "Reservation channels", ReportFormat.PBIP, "PBIR / TMDL sample"),
+            Sample("PBIP/Reservations.pbip"), Sample("PBIP/Reservations.Report/definition/pages/channel-performance/page.json"),
+            Sample("PBIP/Reservations.SemanticModel/definition/tables/Reservations.tmdl")),
+        new RdlInspector().Inspect(new("department-totals", "Department totals", ReportFormat.RDL, "RDL static definition"),
+            Sample("RDL/DepartmentTotals.rdl"))
+    ]);
+});
+builder.Services.AddScoped<InvestigationStore>();
+builder.Services.AddScoped<IInvestigationReader>(x => x.GetRequiredService<InvestigationStore>());
+builder.Services.AddScoped<IReviewWorkflow>(x => x.GetRequiredService<InvestigationStore>());
+builder.Services.AddScoped<ReadWorkspace>();
+builder.Services.AddControllersWithViews();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddReportApi();
+builder.Services.AddReportMcp();
+builder.Services.AddWorkspaceAuthentication(builder.Configuration, mode);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("machine", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var app = builder.Build();
+if (mode.Synthetic)
+{
+    app.Use(async (context, next) =>
+    {
+        var address = context.Connection.RemoteIpAddress;
+        var inProcessTest = address is null && app.Environment.IsEnvironment("Testing");
+        if (!inProcessTest && (address is null || !IPAddress.IsLoopback(address)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        await next(context);
+    });
+}
+else
+{
+    app.UseHsts();
+    app.Use(async (context, next) =>
+    {
+        if (!context.Request.IsHttps)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        await next(context);
+    });
+}
+
+app.UseExceptionHandler("/error");
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy =
+        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers.CacheControl = "no-store";
+    await next(context);
+});
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.Map("/error", () => Results.Problem()).ExcludeFromDescription();
+app.MapGet("/health/live", () => Results.Ok(new { Status = "Healthy" })).ExcludeFromDescription();
+app.MapReportApi(WorkspaceAuth.MachineRead);
+app.MapReportMcp(WorkspaceAuth.MachineRead);
+app.MapControllers();
+
+if (mode.Synthetic)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoSeed.InitializeAsync(scope.ServiceProvider.GetRequiredService<WorkspaceDb>(), CancellationToken.None);
+    _ = app.Services.GetRequiredService<IReportCatalog>();
+}
+await app.RunAsync();
+
+public partial class Program;

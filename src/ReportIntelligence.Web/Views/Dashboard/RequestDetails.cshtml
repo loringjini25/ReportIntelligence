@@ -1,0 +1,59 @@
+@model InvestigationModel
+@{
+    var item = Model.Investigation;
+    ViewData["Title"] = item.Request.Title;
+}
+<a class="back" asp-action="Index">← Workspace</a>
+<header class="intro">
+    <div>
+        <p class="identifier">@item.Request.Id · Priority @item.Request.Priority</p>
+        <h1>@item.Request.Title</h1>
+        @if (Model.Report is { } report)
+        {
+            <p><a asp-action="Report" asp-route-id="@report.Id">@report.Name</a> · @report.Format</p>
+        }
+    </div>
+    <span class="status @item.Request.Status">@StatusLabel.For(item.Request.Status)</span>
+</header>
+
+<div class="detail-grid">
+    <section class="panel padded"><h2>Original request</h2><blockquote>@item.OriginalMessage</blockquote></section>
+    <section class="panel padded"><h2>Finding</h2><p>@item.Finding</p></section>
+</div>
+@if (item.Proposed is not null)
+{
+    <section class="panel padded">
+        <h2>Code comparison</h2>
+        <div class="detail-grid code-grid">
+            <div><h3>Existing</h3><pre><code>@item.Before</code></pre></div>
+            <div><h3>Proposed</h3><pre><code>@item.Proposed</code></pre></div>
+        </div>
+    </section>
+}
+<div class="detail-grid">
+    <section class="panel padded"><h2>Validation</h2><p>@item.Validation</p></section>
+    <section class="panel padded"><h2>Regression risk</h2><p>@item.Risk</p></section>
+</div>
+<section class="panel padded">
+    <h2>Review history</h2>
+    @if (item.History.Count == 0)
+    {
+        <p>No review decision recorded.</p>
+    }
+    <ul class="history">
+        @foreach (var review in item.History)
+        {
+            <li><strong>@StatusLabel.For(review.Status)</strong> · @review.Actor · @review.At.ToString("u")</li>
+        }
+    </ul>
+    @if (Model.CanReview && item.Request.Status == ReviewStatus.Pending && item.Proposed is not null)
+    {
+        <p>Decisions update the investigation record. Apply any approved change manually.</p>
+        <form method="post" asp-action="Review" asp-route-id="@item.Request.Id" class="actions">
+            <input type="hidden" name="version" value="@item.Version">
+            <button class="primary" type="submit" name="decision" value="Approve">Approve</button>
+            <button type="submit" name="decision" value="RequestRevision">Request revision</button>
+            <button type="submit" name="decision" value="Reject">Reject</button>
+        </form>
+    }
+</section>

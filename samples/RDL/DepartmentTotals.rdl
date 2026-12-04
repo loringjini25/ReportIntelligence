@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
+  <DataSources>
+    <DataSource Name="DemoReporting">
+      <DataSourceReference>/Demo/DemoReporting</DataSourceReference>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="DepartmentSales">
+      <Query>
+        <DataSourceName>DemoReporting</DataSourceName>
+        <CommandText>SELECT Department, Amount FROM demo.DepartmentSales WHERE Department IN (@Departments)</CommandText>
+        <QueryParameters><QueryParameter Name="@Departments"><Value>=Parameters!Departments.Value</Value></QueryParameter></QueryParameters>
+      </Query>
+      <Fields>
+        <Field Name="Department"><DataField>Department</DataField></Field>
+        <Field Name="Amount"><DataField>Amount</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name="Departments"><DataType>String</DataType><MultiValue>true</MultiValue><Prompt>Departments</Prompt></ReportParameter>
+  </ReportParameters>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Tablix Name="DepartmentTablix">
+            <TablixBody>
+              <TablixColumns><TablixColumn><Width>4in</Width></TablixColumn></TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.25in</Height>
+                  <TablixCells><TablixCell><CellContents>
+                    <Textbox Name="DepartmentSubtotal">
+                      <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Amount.Value, "DepartmentSales")</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+                    </Textbox>
+                  </CellContents></TablixCell></TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /></TablixMembers></TablixColumnHierarchy>
+            <TablixRowHierarchy><TablixMembers><TablixMember>
+              <Group Name="DepartmentGroup"><GroupExpressions><GroupExpression>=Fields!Department.Value</GroupExpression></GroupExpressions></Group>
+            </TablixMember></TablixMembers></TablixRowHierarchy>
+            <DataSetName>DepartmentSales</DataSetName>
+          </Tablix>
+        </ReportItems>
+        <Height>1in</Height>
+      </Body>
+      <Width>6in</Width>
+      <Page><PageHeight>11in</PageHeight><PageWidth>8.5in</PageWidth></Page>
+    </ReportSection>
+  </ReportSections>
+</Report>

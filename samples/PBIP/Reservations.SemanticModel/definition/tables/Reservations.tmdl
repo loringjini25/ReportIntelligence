@@ -1,0 +1,10 @@
+table Reservations
+    column 'Source Channel'
+        dataType: string
+        sourceColumn: SourceChannel
+
+    column 'Reporting Channel' = 'Reservations'[Source Channel]
+        dataType: string
+
+    measure Reservations = COUNTROWS('Reservations')
+        formatString: 0

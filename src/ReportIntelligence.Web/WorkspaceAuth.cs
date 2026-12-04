@@ -1,0 +1,133 @@
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using ReportIntelligence.Application;
+
+namespace ReportIntelligence.Web;
+
+public static class WorkspaceAuth
+{
+    public const string BrowserRead = "browser-read";
+    public const string BrowserReview = "browser-review";
+    public const string MachineRead = "machine-read";
+    private const string Reader = "Reports.Read";
+    private const string Reviewer = "Reports.Review";
+
+    public static void AddWorkspaceAuthentication(
+        this IServiceCollection services, IConfiguration configuration, WorkspaceMode mode)
+    {
+        var auth = services.AddAuthentication();
+        if (mode.Synthetic)
+        {
+            var token = configuration["Workspace:DemoToken"];
+            if (token is { Length: > 0 and < 43 })
+            {
+                throw new InvalidOperationException("Use a randomly generated demo token with at least 43 characters.");
+            }
+
+            services.AddSingleton(new DemoCredential(string.IsNullOrEmpty(token) ? null : Hash(token)));
+            auth.AddScheme<AuthenticationSchemeOptions, DemoTokenHandler>("demo", _ => { });
+        }
+        else
+        {
+            var tenant = Id(configuration, "TenantId");
+            var browserClient = Id(configuration, "BrowserClientId");
+            var apiAudience = Id(configuration, "ApiAudience");
+            var secret = configuration["Entra:BrowserClientSecret"];
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                throw new InvalidOperationException("Configure the Entra browser client secret through secret management.");
+            }
+
+            var authority = $"https://login.microsoftonline.com/{tenant}/v2.0";
+            auth.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+            {
+                options.ForwardChallenge = OpenIdConnectDefaults.AuthenticationScheme;
+                options.Cookie.Name = "__Host-ReportIntelligence";
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.Path = "/";
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.ExpireTimeSpan = TimeSpan.FromHours(1);
+            });
+            auth.AddOpenIdConnect(OpenIdConnectDefaults.AuthenticationScheme, options =>
+            {
+                options.Authority = authority;
+                options.ClientId = browserClient;
+                options.ClientSecret = secret;
+                options.ResponseType = OpenIdConnectResponseType.Code;
+                options.UsePkce = true;
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters.RoleClaimType = "roles";
+            });
+            auth.AddJwtBearer(options =>
+            {
+                options.Authority = authority;
+                options.Audience = apiAudience;
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters.RoleClaimType = "roles";
+            });
+        }
+
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(BrowserRead, policy =>
+            {
+                if (mode.Synthetic) policy.RequireAssertion(_ => true);
+                else policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser().RequireRole(Reader, Reviewer);
+            });
+            options.AddPolicy(BrowserReview, policy =>
+            {
+                if (mode.Synthetic) policy.RequireAssertion(_ => true);
+                else policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser().RequireRole(Reviewer);
+            });
+            options.AddPolicy(MachineRead, policy =>
+                policy.AddAuthenticationSchemes(mode.Synthetic ? "demo" : JwtBearerDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser().RequireRole(Reader, Reviewer));
+        });
+    }
+
+    private static string Id(IConfiguration configuration, string name) =>
+        Guid.TryParse(configuration[$"Entra:{name}"], out var value) && value != Guid.Empty
+            ? value.ToString() : throw new InvalidOperationException($"Configure Entra:{name} with a non-empty GUID.");
+
+    internal static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
+}
+
+internal sealed record DemoCredential(byte[]? Digest);
+
+internal sealed class DemoTokenHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, DemoCredential credential)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (credential.Digest is null
+            || !AuthenticationHeaderValue.TryParse(Request.Headers.Authorization, out var header)
+            || !string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+            || header.Parameter is not { Length: >= 43 and <= 512 } token
+            || !CryptographicOperations.FixedTimeEquals(WorkspaceAuth.Hash(token), credential.Digest))
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
+        var identity = new ClaimsIdentity(
+            [new(ClaimTypes.NameIdentifier, "demo-mcp-reader"), new(ClaimTypes.Role, "Reports.Read")], Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(new(new ClaimsPrincipal(identity), Scheme.Name)));
+    }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        Response.Headers.WWWAuthenticate = "Bearer";
+        return base.HandleChallengeAsync(properties);
+    }
+}

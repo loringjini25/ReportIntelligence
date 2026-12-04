@@ -1,0 +1,63 @@
+@model DashboardModel
+@{
+    ViewData["Title"] = "Workspace";
+}
+<header class="intro">
+    <div>
+        <h1>Reporting workspace</h1>
+        <p>Review requests, inspect source evidence, and decide which proposals to take forward.</p>
+    </div>
+    <div class="workspace-status">
+        <strong>@Model.System.Mode</strong>
+        <span>@Model.System.SourceAccess source access</span>
+    </div>
+</header>
+
+<section class="panel" aria-labelledby="queue">
+    <div class="panel-head"><h2 id="queue">Investigation queue</h2><span>Ordered by priority</span></div>
+    @if (Model.Requests.Items.Count == 0)
+    {
+        <p class="empty">No investigations on this page.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Request</th><th scope="col">Priority</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                @foreach (var request in Model.Requests.Items)
+                {
+                    <tr>
+                        <td><a class="request-link" asp-action="RequestDetails" asp-route-id="@request.Id">@request.Title</a>
+                            <small>@request.Id</small></td>
+                        <td><span class="priority @($"priority-{request.Priority}")">P@(request.Priority)</span></td>
+                        <td><span class="status @request.Status">@StatusLabel.For(request.Status)</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Requests.NextOffset is int next)
+    {
+        <div class="panel-footer"><a asp-action="Index" asp-route-offset="@next">Next requests →</a></div>
+    }
+</section>
+
+<section class="catalog" aria-labelledby="catalog">
+    <h2 id="catalog">Report catalog</h2>
+    @if (Model.Reports.Items.Count == 0)
+    {
+        <p>No reports are available in this workspace.</p>
+    }
+    <div class="report-grid">
+        @foreach (var report in Model.Reports.Items)
+        {
+            <a class="report-card" asp-action="Report" asp-route-id="@report.Id">
+                <span class="format @report.Format">@report.Format</span>
+                <strong>@report.Name</strong>
+                <span class="coverage">@report.Coverage <span aria-hidden="true">↗</span></span>
+            </a>
+        }
+    </div>
+</section>
