@@ -1,3 +1,26 @@
 # Development status
 
-The private repository and its original main commit were verified. Work proceeds on develop. The initial environment has the .NET 10 SDK, Visual Studio Community 2026, and Visual Studio's bundled Git. GitHub CLI was unavailable. The GitHub connector and authenticated Git remote are available.
+## Implemented
+
+- The existing private loringjini25/ReportIntelligence repository and its original main commit were verified. Development uses develop.
+- .NET 10 Visual Studio solution, hosted MVC dashboard, JSON API and protected OpenAPI document.
+- Synthetic investigation queue, evidence, code comparison, validation and risk, review outcomes and audit history. Reviews update the application store only.
+- SQL Server EF Core migration and separate in-memory demonstration store. Entra browser and JWT role enforcement configuration.
+- Five authenticated read-only MCP tools using the official C# SDK over Streamable HTTP, with bounded results, pagination, rate limiting, structured responses and tool audit logging.
+- Static RDL inspection. PBIP inspection covers the bundled PBIR page and TMDL declarations. PBIX uses synthetic normalized export evidence.
+- GitHub Actions build, xUnit suites, dependency audit, secret scan, and artifact packaging.
+
+## Verification scope
+
+The automated suites use synthetic fixtures or in-process hosts. They cover the report readers, dashboard, review workflow, authentication, request limits, and MCP discovery and evidence retrieval. The dependency audit and CI are repeatable from the workflow. The SQL migration is defined for SQL Server. A live SQL Server and Entra tenant were not used in this phase.
+
+## Next work
+
+1. Complete and test remote MCP OAuth discovery and access in a permitted ChatGPT workspace. Verify Entra role mapping and enforce per-resource authorization before organizational data ingestion.
+2. Implement Microsoft Graph synchronization with resources explicitly selected by the administrator. Add mocked paging, checkpoint, retry, reply, edit and deletion cases before tenant acceptance.
+3. Implement live PBIX semantic metadata and authorized export import; validate PBIP reference resolution, deeper TMDL/PBIR coverage, and SSRS/Power BI live access. Add report version snapshots.
+4. Add SQL Server and Oracle reporting metadata providers, Git/SVN history, and dependency analysis under separate read-only identities.
+5. Add AI provider routing, compliant data handling, multilingual conversation analysis, business rules, evidence-backed proposals and execution/cost limits.
+6. Add scheduling, developer summaries, exports, enhanced administration, and live integration and deployment acceptance.
+
+The Teams, Oracle, SqlServer, Repositories, AI and Worker projects are reserved for those implementations.

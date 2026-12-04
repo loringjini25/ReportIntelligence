@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build, test, and audit dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ReportIntelligence.sln
+      - run: dotnet build ReportIntelligence.sln --configuration Release --no-restore
+      - name: Run xUnit suites
+        run: |
+          for suite in UnitTests IntegrationTests SecurityTests; do
+            dotnet test "tests/ReportIntelligence.$suite" --configuration Release --no-build --results-directory "artifacts/tests/$suite" --logger trx
+          done
+      - name: Audit direct and transitive NuGet packages
+        run: |
+          dotnet list ReportIntelligence.sln package --vulnerable --include-transitive --format json > artifacts/nuget-audit.json
+          jq -e '[.projects[] | (.frameworks // [])[] | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | .vulnerabilities[]?] | length == 0' artifacts/nuget-audit.json
+      - name: Publish application artifact
+        run: dotnet publish src/ReportIntelligence.Web --configuration Release --no-build --output artifacts/app
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ReportIntelligence
+          path: artifacts/app
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: verification-results
+          path: |
+            artifacts/tests
+            artifacts/nuget-audit.json
+  secret-scan:
+    name: Scan history for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: docker run --rm --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.0 git --redact --no-banner /repo
