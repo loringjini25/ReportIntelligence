@@ -1,6 +1,6 @@
 # Connect to ReportIntelligence MCP
 
-The five tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results.
+All 14 tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results.
 
 | Tool | Result |
 | --- | --- |
@@ -9,6 +9,17 @@ The five tools are read-only. Both local transports use the same authenticated l
 | get_report_definition | Static evidence and limits for a catalog ID |
 | get_change_requests | Paged requests in priority order |
 | get_investigation_results | Saved findings, proposal, validation notes, and review history |
+| get_teams_conversations | Granted, selected conversations |
+| get_teams_messages | Chronological messages for a conversation |
+| get_conversation_context | Conversation and message page with reply references |
+| search_teams_messages | Search within authorized messages |
+| get_message_details | Message, versions, original link and attachment metadata |
+| get_request_messages | Authorized Teams messages for an intake ID |
+| get_request_clarifications | Clarifications and conflicting effective dates |
+| get_requests_by_report | Visible requests mapped or provisionally mapped to a report |
+| get_teams_sync_status | Authorized run history, counts and sanitized errors |
+
+After explicit synthetic synchronization, use the [Teams walkthrough](teams.md) to retrieve a conversation, matched requests, and clarifications. Teams page sizes are capped at 10 and conversation grants are applied before filters, search, pagination and counts.
 
 ## ChatGPT Plus and desktop eligibility
 
@@ -56,14 +67,14 @@ For a persistent Codex entry, copy the [sample TOML section](../configuration/co
 
 2. Open the repository as a local project in the ChatGPT desktop app. Restart the app so it reads [the repository marketplace](../.agents/plugins/marketplace.json). Open **Plugins Directory**, select **ReportIntelligence Local**, and install **ReportIntelligence** if the local source is available to you.
 3. Open a fresh chat running **on this device** in Work or Codex, select `@ReportIntelligence`, and ask for the synthetic catalog and RI-103.
-4. Confirm an actual tool call returned the IDs `department-totals`, `reservations`, and `weekly-revenue`, and the RI-103 proposal uses `DepartmentGroup`. A successful installation or tool listing alone is insufficient to verify an invocation.
+4. Confirm an actual tool call returned the IDs `department-totals`, `reservations`, and `weekly-revenue`, and the RI-103 proposal uses `DepartmentGroup`. After the synthetic Teams walkthrough, also call `get_teams_conversations` and `get_request_clarifications`. A successful installation or tool listing alone is insufficient to verify an invocation.
 
 The portable [plugin manifest](../plugins/report-intelligence/plugin.json) and [MCP configuration](../plugins/report-intelligence/mcp.json) are bundled with the STDIO launcher in the **ReportIntelligence-Desktop-Plugin** GitHub Actions artifact. The ASP.NET Core demo must also be running. Keep the published launcher files in the plugin directory before installing or refreshing its cached copy. For a direct Codex Desktop STDIO entry, use command `dotnet` and the absolute path to the published `ReportIntelligence.McpStdio.dll` as its first argument. The launcher uses the same Windows credential file. [Portable plugin structure](https://developers.openai.com/plugins/build/plugins)
 
 ## Connect another compatible client
 
-- **HTTP:** Set Streamable HTTP, the URL `http://127.0.0.1:5074/mcp`, and `Authorization: Bearer <local demo token>` using the client's secret field. For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter the URL and bearer header, connect, and use **Tools** to list and call the five tools. Open the Inspector URL from its own terminal and keep its proxy on loopback. [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
-- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the five named read tools even if the upstream advertises others.
+- **HTTP:** Set Streamable HTTP, the URL `http://127.0.0.1:5074/mcp`, and `Authorization: Bearer <local demo token>` using the client's secret field. For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter the URL and bearer header, connect, and use **Tools** to list and call the read tools. Open the Inspector URL from its own terminal and keep its proxy on loopback. [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
+- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the 14 named read tools even if the upstream advertises others. Publish and reinstall the updated launcher before connecting it to the Phase 3 host.
 
 The demo token also authorizes the read-only API at `/api/v1` and OpenAPI at `/openapi/v1.json`. Use `nextOffset` to continue a tool page. Page sizes are capped at 20. Audit records record the tool name, actor, and request trace.
 

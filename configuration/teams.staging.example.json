@@ -1,0 +1,19 @@
+{
+  "Teams": {
+    "Enabled": false,
+    "IncludeDelegatedChannels": false,
+    "ClientId": null,
+    "ApplicationClientId": null,
+    "ApplicationSources": [],
+    "KeyDirectory": "path-to-restricted-key-ring",
+    "KeyCertificatePath": null,
+    "ReportAliases": {
+      "weekly-revenue": ["Revenue weekly", "Finance / revenue", "WeeklyRevenue.pbix"],
+      "reservations": ["Reservations", "RCI reservations", "Reservations.pbip"],
+      "department-totals": ["DepartmentTotals.rdl", "DepartmentSales"]
+    },
+    "ReportConversations": {
+      "weekly-revenue": ["Weekly revenue reporting"]
+    }
+  }
+}

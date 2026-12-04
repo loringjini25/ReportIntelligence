@@ -13,3 +13,7 @@ VALUES (@TestTenantId, @TestUserObjectId, 1, N'department-totals'),
 ```
 
 Use a principal with explicit authorization to manage grants. The application principal needs read access to this table. Keep non-demo deployments empty until the affected integrations and their source access are reviewed. The local demonstration has its own loopback boundary and in-memory store with synthetic data.
+
+## Teams conversation grants
+
+Selecting a discovered conversation assigns a `ConversationResourceGrants` record to the connection owner. The table is keyed by conversation ID, Entra tenant ID and object ID. An additional approved reader can be provisioned by an authorized database administrator. The reader's authenticated tenant must match the connection tenant. Message details, versions, attachments, requests and sync counts inherit the conversation grant. The preview route additionally requires connection ownership. Report and investigation access still use the independent grants above; a Teams intake item can show its own source to authorized conversation readers while removing report catalog candidates they lack permission to see.

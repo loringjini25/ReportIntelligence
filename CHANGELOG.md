@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added authorized Teams discovery, explicit monitoring selections, scheduled and manual synchronization, and source versions and checkpoints.
+- Added Teams Monitor, Conversation Explorer, Request Inbox, bilingual rule-based classification and labeled mock AI, report matching, and human intake review.
+- Added nine read-only Teams MCP tools, an expanded desktop bridge allowlist, SQL Server migrations, and cross-tenant security tests.
+
 - Added a desktop plugin package and authenticated STDIO bridge while preserving Streamable HTTP. Verified all five tools from a separate Codex CLI process.
 - Added deny-by-default resource grants keyed by the Entra tenant and user, with a SQL Server migration and cross-resource authorization tests.
 - Documented ChatGPT Desktop local installation, Plus limitations, Codex and compatible clients, and staging OAuth troubleshooting.

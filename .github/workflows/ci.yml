@@ -35,6 +35,11 @@ jobs:
           jq -e '[.projects[] | (.frameworks // [])[] | (.topLevelPackages // []) + (.transitivePackages // []) | .[] | .vulnerabilities[]?] | length == 0' artifacts/nuget-audit.json
       - name: Publish application artifact
         run: dotnet publish src/ReportIntelligence.Web --configuration Release --no-build --output artifacts/app
+      - name: Generate the idempotent SQL Server migration
+        run: |
+          dotnet tool restore
+          mkdir -p artifacts/app/database
+          dotnet tool run dotnet-ef migrations script --idempotent --project src/ReportIntelligence.Data --startup-project src/ReportIntelligence.Web --configuration Release --no-build --output artifacts/app/database/workspace.sql
       - name: Package the local desktop plugin
         run: |
           mkdir -p artifacts/desktop-plugin

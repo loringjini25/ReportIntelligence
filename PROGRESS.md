@@ -1,27 +1,28 @@
 # Development status
 
-## Phase 2 live connectivity
+## Phase 3 Teams and request management
 
-- Verified against the existing private repository at baseline `5d33b8a`. Development targets `develop`.
-- A separate Codex CLI process signed in through ChatGPT completed all five MCP calls on both authenticated Streamable HTTP and the published local STDIO bridge. Both paths returned catalog IDs `department-totals`, `reservations`, and `weekly-revenue`. Both returned the saved RI-103 investigation and proposal `=Sum(Fields!Amount.Value, "DepartmentGroup")`.
-- Added portable OpenAI plugin manifests, a repository-local marketplace and a CI plugin artifact. Windows desktop setup generates a per-run loopback bearer token and stores an encrypted DPAPI CurrentUser copy for the plugin launcher.
-- Added deny-by-default resource grants by Entra tenant and object ID. The report list, findings, proposals, histories, and browser review workflow apply the same grants. The SQL Server migration script was generated locally.
-- The 29 xUnit tests cover existing functionality, the spawned STDIO process with real loopback transport, missing and invalid credentials, OAuth metadata and fixture JWT checks, and resource isolation before pagination.
+- Implemented a GET-only Microsoft Graph provider for individual chats, group chats, team channels and replies, with delegated or explicitly configured resource-specific credentials and protected token persistence. Discovery precedes selection. Scheduling is opt-in.
+- Added Teams Monitor, Conversation Explorer and Request Inbox. Added linked message versions, masked attachment metadata and restricted Graph-hosted image previews. Reviewers can correct, confirm, reject and merge intake requests and record a resolved effective date. Later evidence marks investigations potentially outdated.
+- Added durable leases, checkpoint-based incremental sync, retries and persisted throttling, explicit deletion markers, and administrator purge. Teams reads enforce tenant and conversation grants before filtering and pagination; report and investigation grants continue to apply independently.
+- Expanded the authenticated MCP allowlist to 14 read-only tools and updated the local desktop plugin package. The [Teams guide](documentation/teams.md) gives a synthetic end-to-end scenario and the Entra/Graph staging setup.
+- Verified the loopback dashboard and API by connecting and synchronizing three synthetic conversations, repeating synchronization without new duplicates, and confirming the conflicting reservations dates. A separate Codex CLI session retrieved the conversations, matched request and both clarifications over authenticated HTTP and STDIO.
+- The 44 xUnit tests include all 29 existing cases and cover Graph discovery and throttling, reply retrieval, edits and tombstones, duplicate ingestion, report matching and classification, scheduling and lease contention, resource segregation and credential protection. The synthetic demonstration exercises all three report formats and conflicting clarifications.
 
-ChatGPT Desktop installation and invocation were not verified on this account. OpenAI's published custom-server creation path does not list Plus. The verified alternative is Codex CLI. The public Entra organizations metadata responded and omitted the PKCE methods field. Remote discovery and token exchange still need an authorized staging registration and test account. See the [connection and plan guide](documentation/mcp.md), [troubleshooting](documentation/mcp-troubleshooting.md), and [resource grants](documentation/resource-access.md).
+**Live acceptance:** Microsoft Teams sign-in, resource consent, and Graph retrieval need an approved test tenant, test conversation and credentials. This phase used synthetic data and mocked Graph traffic. Run the live acceptance checklist in the [Teams guide](documentation/teams.md) before ingesting confidential data.
 
-## Earlier foundation
+## Outstanding Phase 2 acceptance
 
-- .NET 10 Visual Studio solution, MVC dashboard, JSON API and OpenAPI, plus a separate in-memory synthetic workspace.
-- Synthetic evidence for PBIX exports, PBIP project declarations, and static RDL. Internal review decisions and audit history.
-- GitHub Actions build, automated tests, dependency audit, secret scan, and build artifacts.
+- ChatGPT Desktop plugin invocation.
+- Live remote Entra OAuth discovery and token exchange.
+- Live SQL Server staging migration.
+- Eligible ChatGPT custom MCP connection.
+
+The existing synthetic HTTP and STDIO paths remain available through Codex and compatible clients. OpenAI's public organizations metadata did not advertise a PKCE method; confirm the authorized tenant metadata and intended client's requirements during OAuth staging.
 
 ## Next work
 
-1. In approved staging, test OAuth discovery and token exchange against Entra and run an actual ChatGPT invocation from an eligible account. Verify the application database migration against the staging SQL Server.
-2. Implement approved Microsoft Graph resource selection, conversation access grants, and synchronization with mocked paging, retry, reply, edit, and deletion cases before tenant acceptance.
-3. Implement live PBIX semantic metadata and authorized export import, deeper TMDL/PBIR coverage, and SSRS and Power BI access under least privilege. Add report version snapshots.
-4. Add SQL Server and Oracle reporting metadata, Git/SVN history, and dependency analysis using separate read-only identities.
-5. Add AI provider routing, multilingual conversation analysis, business rules, evidence-backed proposals, scheduling, summaries and exports.
-
-The Teams, Oracle, SqlServer, Repositories, AI and Worker projects are reserved for those implementations.
+1. Run the controlled Graph acceptance checklist and verify token renewal, SQL migrations and operating procedures in approved staging.
+2. Implement live PBIX semantic metadata and authorized export import, deeper PBIP coverage, and SSRS and Power BI access. Add approved catalog alias and relationship management interfaces as needed.
+3. Add SQL Server and Oracle reporting metadata, Git/SVN history, and dependency analysis using separate read-only identities.
+4. Add the approved AI provider workflow, expanded bilingual evaluation, evidence-backed proposals, summaries and exports.
