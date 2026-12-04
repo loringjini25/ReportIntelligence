@@ -128,7 +128,7 @@ app.UseAuthorization();
 app.Map("/error", () => Results.Problem()).ExcludeFromDescription();
 app.MapGet("/health/live", () => Results.Ok(new { Status = "Healthy" })).ExcludeFromDescription();
 app.MapReportApi(WorkspaceAuth.MachineRead);
-app.MapReportMcp(WorkspaceAuth.MachineRead);
+app.MapReportMcp(WorkspaceAuth.McpRead);
 app.MapControllers();
 
 if (mode.Synthetic)

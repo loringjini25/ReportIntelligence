@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using ModelContextProtocol.AspNetCore.Authentication;
 using ReportIntelligence.Application;
 
 namespace ReportIntelligence.Web;
@@ -18,23 +19,31 @@ public static class WorkspaceAuth
     public const string BrowserRead = "browser-read";
     public const string BrowserReview = "browser-review";
     public const string MachineRead = "machine-read";
+    public const string McpRead = "mcp-read";
+    internal const string McpBearer = "McpBearer";
+    private const string Demo = "demo";
     private const string Reader = "Reports.Read";
     private const string Reviewer = "Reports.Review";
+    private const string ReadScope = "mcp.read";
 
     public static void AddWorkspaceAuthentication(
         this IServiceCollection services, IConfiguration configuration, WorkspaceMode mode)
     {
         var auth = services.AddAuthentication();
+        var machineScheme = mode.Synthetic ? Demo : JwtBearerDefaults.AuthenticationScheme;
+        var mcpScheme = machineScheme;
+        var remoteMcp = false;
+
         if (mode.Synthetic)
         {
             var token = configuration["Workspace:DemoToken"];
-            if (token is { Length: > 0 and < 43 })
+            if (token is { Length: > 0 and < 43 or > 512 })
             {
-                throw new InvalidOperationException("Use a randomly generated demo token with at least 43 characters.");
+                throw new InvalidOperationException("Use a randomly generated demo token from 43 to 512 characters.");
             }
 
             services.AddSingleton(new DemoCredential(string.IsNullOrEmpty(token) ? null : Hash(token)));
-            auth.AddScheme<AuthenticationSchemeOptions, DemoTokenHandler>("demo", _ => { });
+            auth.AddScheme<AuthenticationSchemeOptions, DemoTokenHandler>(Demo, _ => { });
         }
         else
         {
@@ -42,9 +51,9 @@ public static class WorkspaceAuth
             var browserClient = Id(configuration, "BrowserClientId");
             var apiAudience = Id(configuration, "ApiAudience");
             var secret = configuration["Entra:BrowserClientSecret"];
-            if (string.IsNullOrWhiteSpace(secret))
+            if (string.IsNullOrWhiteSpace(secret) || browserClient == apiAudience)
             {
-                throw new InvalidOperationException("Configure the Entra browser client secret through secret management.");
+                throw new InvalidOperationException("Configure a secret and distinct Entra browser and API registrations.");
             }
 
             var authority = $"https://login.microsoftonline.com/{tenant}/v2.0";
@@ -67,13 +76,31 @@ public static class WorkspaceAuth
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.RoleClaimType = "roles";
             });
-            auth.AddJwtBearer(options =>
+            auth.AddJwtBearer(options => ConfigureBearer(options, authority, apiAudience));
+
+            if (!string.IsNullOrWhiteSpace(configuration["Mcp:ResourceUrl"]))
             {
-                options.Authority = authority;
-                options.Audience = apiAudience;
-                options.MapInboundClaims = false;
-                options.TokenValidationParameters.RoleClaimType = "roles";
-            });
+                var resource = ResourceUri(configuration);
+                remoteMcp = true;
+                mcpScheme = McpBearer;
+                auth.AddJwtBearer(McpBearer, options =>
+                {
+                    ConfigureBearer(options, authority, apiAudience);
+                    options.ForwardChallenge = McpAuthenticationDefaults.AuthenticationScheme;
+                });
+                auth.AddMcp(options =>
+                {
+                    options.ResourceMetadataUri = new Uri(resource, "/.well-known/oauth-protected-resource/mcp");
+                    options.ResourceMetadata = new()
+                    {
+                        Resource = resource.AbsoluteUri,
+                        ResourceName = "ReportIntelligence",
+                        AuthorizationServers = [authority],
+                        BearerMethodsSupported = ["header"],
+                        ScopesSupported = [$"api://{apiAudience}/{ReadScope}"]
+                    };
+                });
+            }
         }
 
         services.AddAuthorization(options =>
@@ -91,9 +118,39 @@ public static class WorkspaceAuth
                     .RequireAuthenticatedUser().RequireRole(Reviewer);
             });
             options.AddPolicy(MachineRead, policy =>
-                policy.AddAuthenticationSchemes(mode.Synthetic ? "demo" : JwtBearerDefaults.AuthenticationScheme)
-                    .RequireAuthenticatedUser().RequireRole(Reader, Reviewer));
+                policy.AddAuthenticationSchemes(machineScheme).RequireAuthenticatedUser().RequireRole(Reader, Reviewer));
+            options.AddPolicy(McpRead, policy =>
+            {
+                policy.AddAuthenticationSchemes(mcpScheme).RequireAuthenticatedUser().RequireRole(Reader, Reviewer);
+                if (remoteMcp)
+                {
+                    policy.RequireAssertion(context => context.User.FindAll("scp").SelectMany(
+                        x => x.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Contains(ReadScope, StringComparer.Ordinal));
+                }
+            });
         });
+    }
+
+    private static void ConfigureBearer(JwtBearerOptions options, string authority, string audience)
+    {
+        options.Authority = authority;
+        options.Audience = audience;
+        options.MapInboundClaims = false;
+        options.IncludeErrorDetails = false;
+        options.TokenValidationParameters.ValidateIssuerSigningKey = true;
+        options.TokenValidationParameters.RoleClaimType = "roles";
+    }
+
+    private static Uri ResourceUri(IConfiguration configuration)
+    {
+        if (!Uri.TryCreate(configuration["Mcp:ResourceUrl"], UriKind.Absolute, out var value)
+            || value.Scheme != Uri.UriSchemeHttps || value.AbsolutePath != "/mcp"
+            || value.UserInfo.Length + value.Query.Length + value.Fragment.Length != 0)
+        {
+            throw new InvalidOperationException("Configure Mcp:ResourceUrl as the exact HTTPS MCP endpoint ending in /mcp.");
+        }
+
+        return value;
     }
 
     private static string Id(IConfiguration configuration, string name) =>
