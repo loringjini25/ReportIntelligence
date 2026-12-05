@@ -36,6 +36,7 @@ public sealed partial class WorkspaceDb(DbContextOptions<WorkspaceDb> options) :
         grant.ToTable(table => table.HasCheckConstraint("CK_ResourceGrants_ResourceId",
             "DATALENGTH([ResourceId]) > 0 AND DATALENGTH([ResourceId]) = 2 * LEN([ResourceId]) AND [ResourceId] NOT LIKE N'%[^A-Za-z0-9_-]%'"));
         ConfigureTeams(modelBuilder);
+        ConfigureReporting(modelBuilder);
     }
 }
 
@@ -63,6 +64,8 @@ internal sealed class InvestigationRow
     public required string Risk { get; init; }
     public ReviewStatus Status { get; set; }
     public int Version { get; set; }
+    public Guid? SourceSnapshotId { get; set; }
+    public bool SourceOutdated { get; set; }
 }
 
 internal sealed class ReviewRow

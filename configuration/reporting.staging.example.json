@@ -1,0 +1,7 @@
+{
+  "Reporting": {
+    "Roots": [{ "Id": "approved-import", "Path": "D:\\ReportIntelligenceImports", "AllowNetwork": false }],
+    "DesktopConnections": [],
+    "Environments": []
+  }
+}

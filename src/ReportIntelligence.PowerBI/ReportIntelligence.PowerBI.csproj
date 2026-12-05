@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../ReportIntelligence.Reporting/ReportIntelligence.Reporting.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AnalysisServices" Version="19.120.1" />
+  </ItemGroup>
 </Project>

@@ -6,7 +6,7 @@ using ReportIntelligence.Core;
 namespace ReportIntelligence.Data;
 
 public sealed class RequestIntake(WorkspaceDb db, TeamsReads reads, IRequestClassificationService classifier,
-    IReportMatcher matcher, IReportCatalog catalog, WorkspaceMode mode, IReportAccess access, TimeProvider clock)
+    IReportMatcher matcher, IReportCatalog catalog, WorkspaceMode mode, IReportAccess access, TimeProvider clock, IReportingRead reporting)
 {
     internal async Task<int> ClassifyAsync(TeamsConversation conversation, IReadOnlyList<TeamsMessage> changed, CancellationToken token)
     {
@@ -84,9 +84,26 @@ public sealed class RequestIntake(WorkspaceDb db, TeamsReads reads, IRequestClas
             };
             var id = $"T-{message.Id:N}";
             var reportId = candidates.Count == 1 ? candidates[0].Id : "";
+            Guid? sourceSnapshot = null;
+            foreach (var candidate in candidates)
+            {
+                var registered = await db.RegisteredReports.FindAsync([candidate.Id], token);
+                if (registered?.CurrentSnapshotId is not { } snapshotId) continue;
+                if (!mode.Synthetic && !await access.CanReadReportAsync(candidate.Id, token)) continue;
+                if (await reporting.OverviewAsync(candidate.Id, snapshotId, token) is null) continue;
+                for (var offset = 0; offset < 500; offset += 10)
+                {
+                    var components = await reporting.ComponentsAsync(candidate.Id, snapshotId, null, null, offset, 10, token);
+                    foreach (var component in components.Items.Where(x => x.Name.Length >= 3 && message.Text.Contains(x.Name, StringComparison.OrdinalIgnoreCase)))
+                        db.RequestComponentAssociations.Add(new() { RequestId = id, ReportId = candidate.Id, SnapshotId = snapshotId,
+                            ComponentId = component.Id, Reason = "Component name appears in the Teams request; technical behavior remains unverified." });
+                    if (components.NextOffset is null) break;
+                }
+                if (candidate.Id == reportId) sourceSnapshot = snapshotId;
+            }
             db.Investigations.Add(new()
             {
-                Id = id, Title = Bound(message.Text, 150), OriginalMessage = message.Text, ReportId = reportId,
+                Id = id, Title = Bound(message.Text, 150), OriginalMessage = message.Text, ReportId = reportId, SourceSnapshotId = sourceSnapshot,
                 Priority = rough.Category is RequestCategory.IncorrectCalculation or RequestCategory.DaxIssue or RequestCategory.ReportExecutionIssue ? 1 : 2,
                 Status = missing.Length == 0 ? ReviewStatus.Pending : ReviewStatus.NeedsClarification,
                 Finding = "Teams intake awaiting investigation. Review the linked source messages and reporting evidence.",

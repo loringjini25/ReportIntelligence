@@ -1,6 +1,6 @@
 # ReportIntelligence
 
-Investigate reporting requests, inspect static report evidence, compare existing and proposed code, and record human review decisions. The .NET 10 demonstration includes a three-format report catalog and a synthetic Teams integration with an investigation inbox.
+Investigate reporting requests, inspect registered PBIX, PBIP and RDL evidence, compare snapshots and record human review decisions. The .NET 10 application includes Report Sources, Report Explorer, actual PBIP/TMDL and RDL parsers, supported PBIX import/TOM paths, and a synthetic Teams integration. Source access is read-only.
 
 ## Start the demo
 
@@ -18,6 +18,10 @@ Open [the local dashboard](http://127.0.0.1:5074). Review decisions reset when t
 Open **Teams**, connect the synthetic account, discover and select individual conversations, then synchronize them. The **Request Inbox** shows classifications, possible reports, linked messages and conflicting clarifications. Follow the [Teams walkthrough and staging setup](documentation/teams.md) for exact configuration and permission requirements.
 
 ## Verify
+
+Open **Report Sources**, register type `Directory`, root `synthetic`, location `Investigation`, and enable recursive discovery. Discover reports, then inspect `UnitMetrics` and `UnitTotals` from **Report Explorer**. Search `Measure`, `Page`, `Visual`, `Query`, `Parameter` or `Expression` to view actual parsed fixture definitions. See the [reporting walkthrough and capability matrix](documentation/reporting.md), [secure source setup](documentation/report-source-security.md), and [snapshot comparison](documentation/report-versioning.md).
+
+The original 14 MCP tools remain, with nine consolidated reporting tools added (23 total). Cloud/server readers are mock-tested; live PBIX and external authorization acceptance remain pending. No report execution, editing, publishing, refresh or deployment is supported.
 
 ```sh
 dotnet build ReportIntelligence.sln --configuration Release

@@ -1,5 +1,18 @@
 # Development status
 
+## Phase 4 unified reporting investigations
+
+- Implemented Report Sources administration with approved server roots/environments, explicit discovery, read ownership, aliases, environment/business/developer metadata and Teams associations. Registrations remain distinct by source and path/native ID.
+- Added actual PBIP/PBIR parsing, Microsoft TOM TMDL/model metadata, report-level measures, thin-report limitations, bounded RDL expressions/layout and local shared dependencies. PBIX uses an authorized PBIP copy or explicitly selected TOM interface. The old normalized PBIX export remains synthetic demonstration evidence.
+- Added immutable snapshots, run outcomes, component/dependency/finding evidence, version comparison and stale investigation protection. Teams matching uses authorized inspected components and keeps ambiguous alternatives.
+- Added Report Explorer with read-only highlighted viewers and comparison. Added nine consolidated reporting MCP tools, preserving all 14 originals; plugin 0.4.0 and STDIO use 23 tools.
+- Release build and 71 tests pass, preserving all original 44. Tests retrieve actual synthetic PBIP/RDL definitions over authenticated HTTP and process STDIO, verify source hashes, version differences, tenant/report/snapshot/component isolation and Teams association/staleness. Browser smoke testing registered, discovered and inspected both fixtures and displayed DAX/subtotal expressions.
+- Generated the idempotent SQL Server migration and verified no pending model changes. Dependency audit found no vulnerable packages. CI produces application/plugin/verification artifacts using synthetic fixtures only.
+
+**Evidence status:** Actual synthetic file parsing is verified. Power BI Service and Report Server GET adapters are mock-tested, not live verified. Live Desktop TOM remains pending: no process or authorized open test PBIX was available. SOAP-only servers, server-side shared-definition expansion, full DAX/VB validation, full cloud pagination, execution/rendering and automatic collectors are unsupported. Source changes are detected on explicit reinspection.
+
+**Outstanding acceptance:** Live Teams/Graph, Entra OAuth, SQL Server staging migration, reporting service authentication, ChatGPT Desktop invocation and eligible custom MCP connection require authorized environments. Confidential ingestion stays disabled until access, retention and processing requirements are approved. See [reporting](documentation/reporting.md) and provider guides.
+
 ## Phase 3 Teams and request management
 
 - Implemented a GET-only Microsoft Graph provider for individual chats, group chats, team channels and replies, with delegated or explicitly configured resource-specific credentials and protected token persistence. Discovery precedes selection. Scheduling is opt-in.

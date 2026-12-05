@@ -1,0 +1,6 @@
+@model ReportIntelligence.Core.SnapshotComparison
+@{ ViewData["Title"] = "Snapshot comparison"; }
+<h1>Snapshot comparison</h1><p>@Model.Before → @Model.After</p>
+@foreach (var text in Model.Limitations) { <p>@text</p> }
+@foreach (var item in Model.Changes.Items) { <section class="card"><h2>@item.Change · @item.Kind · @item.Name</h2><h3>Before</h3><pre>@item.Before</pre><h3>After</h3><pre>@item.After</pre></section> }
+@if (Model.Changes.NextOffset is { } next) { <a href="@Context.Request.Path@Context.Request.QueryString&amp;offset=@next">Next changes</a> }

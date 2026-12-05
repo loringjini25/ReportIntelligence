@@ -1,0 +1,14 @@
+table Properties
+	column PropertyId
+		dataType: int64
+		sourceColumn: PropertyId
+		isKey
+
+	column PropertyName
+		dataType: string
+		sourceColumn: PropertyName
+
+	partition Properties = m
+		mode: import
+		source =
+				#table({"PropertyId", "PropertyName"}, {{1, "Synthetic property"}})

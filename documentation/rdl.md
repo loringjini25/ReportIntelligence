@@ -1,0 +1,15 @@
+# RDL static inspection
+
+Register an RDL file, an approved report directory, or an SSRS `.rptproj`. Project discovery parses declared `Report Include` references as data; it never builds or executes MSBuild projects. The bundled `Investigation/UnitTotals.rdl` has two parameters, a SQL query, a query-parameter mapping, fields, nested Business/Department groups and an actual subtotal expression. Its `.rds` is inspected separately and connection text is masked.
+
+The parser uses namespace-aware XML for documented 2003/10, 2005/01, 2008/01, 2010/01 and 2016/01 report-definition namespaces. External entities and DTDs are prohibited. Unknown report namespaces return a limitation. Shared dataset 2010 definitions and Visual Studio's unnamespaced `RptDataSource` are supported.
+
+The engine retains embedded/shared dataset definitions, fields and calculated fields, query text and command types, SQL/procedure/DAX/MDX evidence, query parameters, report parameters and their nested defaults/valid values/cascades, filters and sorting. It extracts every leaf expression beginning `=` across textboxes, groups, formatting, visibility, actions, defaults, headers and footers. It records Fields, Parameters, ReportItems, Globals and Variables references; custom Code calls remain inert source text. Aggregate-scope checking is lexical and incomplete, especially for nested functions and Lookup/RunningValue arguments.
+
+Layout components preserve Tablix/table/matrix hierarchy, groups, textboxes, rectangles, images/charts, page dimensions/breaks and conditional visibility. Subreport definitions include parameter mappings. Local shared datasets, shared sources and subreports resolve only beneath the approved root; cycles and traversal budgets stop further recursion. Absolute server catalog references remain unresolved until separately imported. External assemblies and database object/procedure references are recorded without loading assemblies or connecting to a database.
+
+Findings include missing/inaccessible fields or parameters, unresolved dataset/source references, unresolved aggregate scopes, missing shared definitions and potential width-plus-margin pagination issues. These are static findings with confidence, evidence, limitations and a next investigation step. The parser does not prove export/PDF correctness, rendering, subtotal business correctness, all parameter mapping consistency, all VB function semantics, or full database dependencies. Inspect the retained definition and validate in an authorized safe test environment where needed.
+
+Use component kinds `Dataset`, `Query`, `QueryParameter`, `Parameter`, `Field`, `Expression`, `TablixGroup`, `Subreport`, `Layout`, `DataSource`, `Filter`, `Sort` and `Assembly`. `get_report_source_evidence` returns code chunks for IDs obtained from the snapshot. SQL, MDX, DAX, VB and embedded code are never executed.
+
+See Microsoft's [RDL overview](https://learn.microsoft.com/en-us/sql/reporting-services/reports/report-definition-language-ssrs) and [schema version guidance](https://learn.microsoft.com/en-us/sql/reporting-services/reports/find-the-report-definition-schema-version-ssrs).

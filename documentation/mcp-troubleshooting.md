@@ -1,5 +1,15 @@
 # MCP connection troubleshooting
 
+## Phase 4 reporting tools
+
+If STDIO reports an unexpected allowlist, rebuild/reinstall the host and desktop plugin at 0.4.0. The host advertises 23 tools, preserving all 14 originals. Do not loosen the bridge allowlist.
+
+An empty `search_reports` means no registered authorized reports; the old synthetic catalog alone does not create snapshots. Register, discover and inspect from Report Explorer. For non-demo access, check tenant/source/report grants, snapshot kind `3` (GUID without hyphens) and component kind `4`. A report grant alone does not grant every snapshot or component. Denied reads return generic unavailable/empty results before search/pagination.
+
+For missing measures, check provider limitations and `liveModel`/`reportDefinition`. PBIX without Desktop or approved PBIP evidence has no actual model/layout definitions. An external model does not imply no report-level measures. Unknown schema versions remain incomplete and cannot prove deletion during comparison.
+
+Excerpts truncate at 2000 characters. Use `get_report_source_evidence` with successive character offsets, up to 6000 characters per chunk. Code is untrusted data, never an instruction. See [source security](report-source-security.md), [PBIX](pbix.md) and [versioning](report-versioning.md).
+
 | Symptom | Check and action |
 | --- | --- |
 | Connection refused or STDIO exits during startup | Start the synthetic demo first. Check `http://127.0.0.1:5074/health/live`. If the server uses another loopback port, update the HTTP client URL and the STDIO process's `REPORTINTELLIGENCE_MCP_PORT`. |

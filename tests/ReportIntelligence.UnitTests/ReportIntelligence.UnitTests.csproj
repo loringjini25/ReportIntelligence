@@ -4,6 +4,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../../samples/**/*" Link="Samples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/ReportIntelligence.Core/ReportIntelligence.Core.csproj" />
     <ProjectReference Include="../../src/ReportIntelligence.Teams/ReportIntelligence.Teams.csproj" />
     <ProjectReference Include="../../src/ReportIntelligence.PowerBI/ReportIntelligence.PowerBI.csproj" />

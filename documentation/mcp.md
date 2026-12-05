@@ -1,6 +1,6 @@
 # Connect to ReportIntelligence MCP
 
-All 14 tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results.
+All 23 tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results. The original 14 tools are preserved.
 
 | Tool | Result |
 | --- | --- |
@@ -20,6 +20,28 @@ All 14 tools are read-only. Both local transports use the same authenticated loo
 | get_teams_sync_status | Authorized run history, counts and sanitized errors |
 
 After explicit synthetic synchronization, use the [Teams walkthrough](teams.md) to retrieve a conversation, matched requests, and clarifications. Teams page sizes are capped at 10 and conversation grants are applied before filters, search, pagination and counts.
+
+## Registered reporting evidence (Phase 4)
+
+Register, discover and inspect the [synthetic sources](reporting.md) from the browser first. These tools retrieve actual stored evidence and cannot launch an inspection or select a filesystem path:
+
+| Tool | Inputs and result |
+| --- | --- |
+| search_reports | Optional query, offset/limit; report metadata and current snapshot IDs |
+| get_report_capabilities | reportId and optional snapshotId; capabilities/interfaces/limitations |
+| get_report_components | reportId, snapshotId, optional kind/search, offset/limit; component page |
+| get_report_source_evidence | reportId, snapshotId, componentId, optional character offset; 6000 code characters |
+| get_report_dependencies | reportId, snapshotId, offset/limit; verified/inferred/unresolved edges |
+| get_report_versions | reportId, offset/limit; immutable authorized snapshots |
+| compare_report_versions | reportId, before, otherReportId, after, offset/limit; actual changes |
+| get_report_inspection_findings | reportId, snapshotId, offset/limit; static findings/confidence |
+| get_request_report_components | requestId, offset/limit; actual snapshot/component associations |
+
+`get_report_components.kind` consolidates page/visual/filter/measure, semantic model/table/column/relationship, Power Query/data source, and SSRS dataset/query/field/parameter/expression/group/subreport/layout reads. Use exact kinds from [the walkthrough](reporting.md). Reporting pages cap at ten; definitions truncate at 2000 characters. Use source-evidence chunks for longer code. Retain snapshot IDs to pin an investigation to evidence.
+
+Example: `search_reports` → choose UnitMetrics ID and `current.id` → `get_report_components` with `kind=Measure` → `get_report_source_evidence` for Occupancy %. Repeat with UnitTotals `kind=Query` or `kind=Expression`. Inspect two fixture versions, then call `get_report_versions` and `compare_report_versions`. Every non-demo resource requires tenant/source/report/snapshot/component grants. Both sides must be authorized first; unavailable content is not reported deleted.
+
+Reinstall the 0.4.0 bridge/plugin to match the host's 23-tool allowlist. The legacy `get_report_definition` remains a bounded 24-item summary; use snapshot tools for detail. No write, deploy, refresh, render or unrestricted query tool exists.
 
 ## ChatGPT Plus and desktop eligibility
 
@@ -74,7 +96,7 @@ The portable [plugin manifest](../plugins/report-intelligence/plugin.json) and [
 ## Connect another compatible client
 
 - **HTTP:** Set Streamable HTTP, the URL `http://127.0.0.1:5074/mcp`, and `Authorization: Bearer <local demo token>` using the client's secret field. For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter the URL and bearer header, connect, and use **Tools** to list and call the read tools. Open the Inspector URL from its own terminal and keep its proxy on loopback. [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
-- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the 14 named read tools even if the upstream advertises others. Publish and reinstall the updated launcher before connecting it to the Phase 3 host.
+- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the 23 named read tools even if the upstream advertises others. Publish and reinstall the updated launcher before connecting it to the Phase 4 host.
 
 The demo token also authorizes the read-only API at `/api/v1` and OpenAPI at `/openapi/v1.json`. Use `nextOffset` to continue a tool page. Page sizes are capped at 20. Audit records record the tool name, actor, and request trace.
 

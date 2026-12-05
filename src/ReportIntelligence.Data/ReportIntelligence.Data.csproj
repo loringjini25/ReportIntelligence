@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../ReportIntelligence.Reporting/ReportIntelligence.Reporting.csproj" />
     <ProjectReference Include="../ReportIntelligence.Core/ReportIntelligence.Core.csproj" />
     <ProjectReference Include="../ReportIntelligence.Application/ReportIntelligence.Application.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />

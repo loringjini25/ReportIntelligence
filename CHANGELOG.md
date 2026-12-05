@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added Phase 4 Report Sources/Explorer, actual PBIP/PBIR/TMDL and RDL inspection, supported PBIX import/TOM boundaries and GET-only cloud/report-server adapters.
+- Added immutable snapshots, version comparison, static findings/dependencies, Teams component associations and stale review protection, with an EF migration/idempotent SQL Server script.
+- Added nine consolidated reporting MCP tools (23 total), snapshot/component authorization and desktop plugin 0.4.0. Preserved all 44 original tests; 71 now pass. Live external acceptance remains pending.
+
 - Added authorized Teams discovery, explicit monitoring selections, scheduled and manual synchronization, and source versions and checkpoints.
 - Added Teams Monitor, Conversation Explorer, Request Inbox, bilingual rule-based classification and labeled mock AI, report matching, and human intake review.
 - Added nine read-only Teams MCP tools, an expanded desktop bridge allowlist, SQL Server migrations, and cross-tenant security tests.

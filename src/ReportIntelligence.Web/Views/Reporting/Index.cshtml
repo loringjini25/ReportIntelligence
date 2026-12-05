@@ -1,0 +1,32 @@
+@model ReportIntelligence.Core.Page<ReportIntelligence.Core.RegisteredReport>
+@{ ViewData["Title"] = "Report Explorer"; }
+<h1>Report Explorer</h1>
+<p>Read actual registered report evidence and compare immutable inspection snapshots.</p>
+<p><a href="/report-sources">Manage report sources</a></p>
+<form method="get"><label>Find a report <input name="query" maxlength="160" /></label><button>Search</button></form>
+@foreach (var report in Model.Items)
+{
+    <section class="card">
+        <h2><a href="/report-explorer/@report.Id">@report.Name</a></h2>
+        <p>@report.Format · @report.Environment · @report.BusinessArea · @report.Developer</p>
+        <p>Source: @report.SourceId · Last inspection: @report.Current?.InspectedAt · Version: @report.Current?.Version</p>
+        <form method="post" action="/report-explorer/@report.Id/inspect">
+            @Html.AntiForgeryToken()
+            <label>Source version <input name="version" required maxlength="64" placeholder="development-v1" /></label>
+            <label>Repository revision, if known <input name="revision" maxlength="128" /></label><button>Inspect source</button>
+        </form>
+        <details><summary>Aliases and source associations</summary>
+            <form method="post" action="/report-explorer/@report.Id/metadata">
+                @Html.AntiForgeryToken()
+                <label>Name <input name="name" value="@report.Name" maxlength="160" required /></label>
+                <label>Description <input name="description" value="@report.Description" maxlength="1200" /></label>
+                <label>Aliases separated by semicolons <input name="aliases" value="@string.Join(';', report.Aliases)" /></label>
+                <label>Approved PBIP import relative to PBIX <input name="definitionImport" maxlength="400" /></label>
+                <label>Explicit Desktop connection ID <input name="desktopConnectionId" maxlength="64" /></label>
+                <button>Save internal metadata</button>
+            </form>
+        </details>
+    </section>
+}
+@if (Model.Items.Count == 0) { <p>No authorized registered reports. Register a source and discover its reports.</p> }
+@if (Model.NextOffset is { } next) { <a href="?offset=@next">Next reports</a> }

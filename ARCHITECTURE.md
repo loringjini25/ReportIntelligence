@@ -8,6 +8,14 @@ The local demonstration uses bundled synthetic data, a loopback boundary, and an
 
 Non-demo report and investigation access uses Entra tenant/object claims and resource grants from the separate SQL Server application database. This restriction is applied before pagination or loading investigation details, and applies to the browser, API and MCP. The desktop plugin contains the launcher and portable manifests. Local credentials live in the process environment or the current Windows user's DPAPI store. See [resource access](documentation/resource-access.md).
 
+## Unified reporting investigations
+
+`IReportingProvider` declares discovery, metadata, definition, model, visual, static/runtime, dependency, comparison, query and render capabilities. Local PBIP, PBIX and RDL providers read `ReportInput`, a bounded approved-root boundary. TMDL uses Microsoft TOM over buffered temporary copies. RDL uses namespace-aware XML without entity resolution. `IRemoteReportingProvider` reads approved Power BI/Report Server origins through a GET-only HTTP boundary.
+
+ReportSources and tenant/user source grants lead to distinct RegisteredReports. ReportSnapshots contain immutable typed component/dependency/finding JSON rather than duplicate tables for each format. ReportInspectionRuns retain sanitized outcomes; RequestComponentAssociations bind Teams evidence to snapshot/component IDs. Investigations gain snapshot and stale fields. One EF save promotes a completed snapshot and marks affected investigations stale when its fingerprint changes. Source files and business databases have no write path.
+
+`ReportingEngine` shares authorization/read behavior between MVC and MCP. Source membership and exact tenant/report/snapshot/component grants precede filtering or comparison. The scoped registered catalog includes authorized metadata alongside the preserved demonstration catalog. Matching keeps ambiguous reports and attaches actual parsed components. STDIO uses the explicit 23-tool allowlist and authenticated HTTP boundary. See [reporting](documentation/reporting.md), [source security](documentation/report-source-security.md) and [versioning](documentation/report-versioning.md).
+
 ## Teams synchronization and intake
 
 The administration surface obtains delegated Graph consent or uses an approved RSC allowlist. Discovery and explicit selection are separate. The worker checks configured due times and claims a durable per-conversation lease before any Graph read. Only a complete persistence operation advances the checkpoint. Transport failures leave the checkpoint available for replay and use sanitized run outcomes.

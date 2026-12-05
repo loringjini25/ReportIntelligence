@@ -81,10 +81,8 @@ public sealed class CatalogReportMatcher(IReportCatalog catalog, ReportMatchingO
         {
             var aliases = new[] { item.Report.Name, item.Report.Id }.Concat(options.Aliases.GetValueOrDefault(item.Report.Id) ?? []);
             var reasons = aliases.Where(x => Contains(normalized, x)).Select(x => $"Report name or alias: {x}")
-                .Concat(item.Evidence.Where(x => x.Kind.Contains("page", StringComparison.OrdinalIgnoreCase)
-                    || x.Kind.Contains("dataset", StringComparison.OrdinalIgnoreCase)
-                    || x.Kind.Contains("measure", StringComparison.OrdinalIgnoreCase))
-                    .Where(x => Contains(normalized, x.Component)).Select(x => $"{x.Kind}: {x.Component}"))
+                .Concat(item.Evidence
+                    .Where(x => Contains(x.Kind == "Conversation" ? channel : normalized, x.Component)).Select(x => $"{x.Kind}: {x.Component}"))
                 .Concat((options.Conversations.GetValueOrDefault(item.Report.Id) ?? [])
                     .Where(x => Contains(channel, x)).Select(x => $"Known conversation: {x}"))
                 .Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToArray();

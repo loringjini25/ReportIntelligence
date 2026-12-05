@@ -24,7 +24,7 @@ public enum ReviewOutcome { Recorded, Missing, Conflict }
 public sealed record WorkspaceMode(bool Synthetic)
 {
     public SystemStatus Status => new(
-        Synthetic ? "Synthetic demo" : "Empty workspace", "Read-only", false, Enum.GetNames<ReportFormat>());
+        Synthetic ? "Synthetic demo" : "Registered reporting workspace", "Read-only", false, Enum.GetNames<ReportFormat>());
 }
 
 public sealed class ReadWorkspace(
@@ -54,7 +54,7 @@ public sealed class ReadWorkspace(
     {
         var report = ValidId(id) ? catalog.Reports.FirstOrDefault(x => x.Report.Id == id) : null;
         return report is not null && (mode.Synthetic || await access.CanReadReportAsync(id, cancellationToken))
-            ? report : null;
+            ? report with { Evidence = report.Evidence.Take(24).ToArray(), Limitations = report.Limitations.Take(20).ToArray() } : null;
     }
 
     public Task<Page<RequestSummary>> RequestsAsync(int offset, int limit, CancellationToken cancellationToken) =>

@@ -1,0 +1,25 @@
+@model ReportIntelligence.Web.SourcesModel
+@{ ViewData["Title"] = "Report Sources"; }
+<h1>Report Sources</h1>
+<p>Locations are relative to roots approved by the server operator. Paths refer to the application server. For workstation files, explicitly copy an approved definition into an import root.</p>
+<form method="post" action="/report-sources" class="card">
+    @Html.AntiForgeryToken()
+    <label>Source name <input name="name" required maxlength="160" /></label>
+    <label>Type <select name="kind">@foreach (var kind in Enum.GetValues<ReportIntelligence.Core.SourceKind>()) { <option>@kind</option> }</select></label>
+    <label>Approved root <select name="rootId">@foreach (var root in Model.ApprovedRoots) { <option>@root</option> }</select></label>
+    <label>Source-relative location <input name="location" required maxlength="400" placeholder="PBIP/Reservations.pbip" /></label>
+    <label>Environment <input name="environment" required maxlength="64" value="Development" /></label>
+    <label>Business area <input name="businessArea" maxlength="160" /></label>
+    <label>Responsible developer <input name="developer" maxlength="160" /></label>
+    <label>Teams conversations, semicolon separated <input name="conversations" /></label>
+    <label><input type="checkbox" name="recursive" value="true" /> Discover subdirectories</label>
+    <p>Read permissions are limited to the current owner on creation. Additional source, report, snapshot and component grants require authorized database administration.</p>
+    <button>Register read-only source</button>
+</form>
+@foreach (var source in Model.Sources)
+{
+    <section class="card"><h2>@source.Name</h2><p>@source.Kind · @source.Environment · Root: @source.RootId · @source.Location · @(source.Enabled ? "Enabled" : "Disabled")</p>
+        <form method="post" action="/report-sources/@source.Id/discover">@Html.AntiForgeryToken()<button>Discover reports</button></form>
+        <form method="post" action="/report-sources/@source.Id/status">@Html.AntiForgeryToken()<input type="hidden" name="enabled" value="@(!source.Enabled ? "true" : "false")" /><button>@(source.Enabled ? "Disable" : "Enable")</button></form>
+    </section>
+}

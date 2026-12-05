@@ -44,7 +44,7 @@ public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock, Works
             .Select(x => new ReviewEvent(x.Version, x.Status, x.Actor, x.At)).ToListAsync(cancellationToken);
         var outdated = await db.TeamsRequestDetails.AnyAsync(x => x.InvestigationId == id && x.InvestigationOutdated, cancellationToken);
         return new(new(row.Id, row.Title, row.ReportId, row.Priority, row.Status), row.OriginalMessage,
-            row.Finding, row.Before, row.Proposed, row.Validation, row.Risk, row.Version, history, outdated);
+            row.Finding, row.Before, row.Proposed, row.Validation, row.Risk, row.Version, history, outdated || row.SourceOutdated);
     }
 
     public async Task<ReviewOutcome> RecordAsync(
@@ -63,7 +63,7 @@ public sealed class InvestigationStore(WorkspaceDb db, TimeProvider clock, Works
             return ReviewOutcome.Missing;
         }
 
-        if (row.Version != version || row.Status != ReviewStatus.Pending || row.Proposed is null
+        if (row.Version != version || row.Status != ReviewStatus.Pending || row.Proposed is null || row.SourceOutdated
             || await db.TeamsRequestDetails.AnyAsync(x => x.InvestigationId == id && x.InvestigationOutdated, cancellationToken))
         {
             return ReviewOutcome.Conflict;

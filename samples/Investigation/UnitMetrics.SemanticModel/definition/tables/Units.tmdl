@@ -1,0 +1,33 @@
+table Units
+	measure 'Occupied Units' = SUM(Units[Occupied])
+		formatString: 0
+
+	measure 'Total Units' = COUNTROWS(Units)
+		formatString: 0
+
+	measure 'Occupancy %' =
+			DIVIDE(
+			    [Occupied Units],
+			    [Total Units]
+			)
+		formatString: 0.0%
+
+	column UnitId
+		dataType: int64
+		sourceColumn: UnitId
+
+	column PropertyId
+		dataType: int64
+		sourceColumn: PropertyId
+
+	column Occupied
+		dataType: int64
+		sourceColumn: Occupied
+
+	partition Units = m
+		mode: import
+		source =
+				let
+				    Source = #table({"UnitId", "PropertyId", "Occupied"}, {{1, 1, 1}, {2, 1, 0}})
+				in
+				    Source

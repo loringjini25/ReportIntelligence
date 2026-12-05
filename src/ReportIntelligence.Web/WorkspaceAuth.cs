@@ -19,6 +19,7 @@ public static class WorkspaceAuth
     public const string BrowserRead = "browser-read";
     public const string BrowserReview = "browser-review";
     public const string TeamsAdmin = "teams-admin";
+    public const string ReportsAdmin = "reports-admin";
     public const string MachineRead = "machine-read";
     public const string McpRead = "mcp-read";
     internal const string McpBearer = "McpBearer";
@@ -106,6 +107,12 @@ public static class WorkspaceAuth
 
         services.AddAuthorization(options =>
         {
+            options.AddPolicy(ReportsAdmin, policy =>
+            {
+                if (mode.Synthetic) policy.RequireAssertion(_ => true);
+                else policy.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme)
+                    .RequireAuthenticatedUser().RequireRole("Reports.Admin");
+            });
             options.AddPolicy(BrowserRead, policy =>
             {
                 if (mode.Synthetic) policy.RequireAssertion(_ => true);

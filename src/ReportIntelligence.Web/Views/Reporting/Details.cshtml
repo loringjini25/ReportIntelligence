@@ -1,0 +1,31 @@
+@model ReportIntelligence.Web.ExplorerModel
+@{ ViewData["Title"] = Model.Overview.Report.Name; var id = Model.Overview.Report.Id; var snapshot = Model.Overview.Snapshot.Id; }
+<h1>@Model.Overview.Report.Name</h1>
+<p>@Model.Overview.Report.Format · @Model.Overview.Report.Environment · @Model.Overview.Snapshot.Provider · @Model.Overview.Snapshot.Version</p>
+<p>Snapshot: @snapshot · Inspected: @Model.Overview.Snapshot.InspectedAt · Source fingerprint: @Model.Overview.Snapshot.Hash</p>
+<p>Live model: @Model.Overview.LiveModel · Report definition: @Model.Overview.ReportDefinition · Source viewing is read-only.</p>
+<details open><summary>Inspection limitations</summary><ul>@foreach (var text in Model.Overview.Limitations) { <li>@text</li> }</ul></details>
+<details><summary>Capabilities</summary><ul>@foreach (var capability in Model.Overview.Capabilities) { <li>@capability.Operation: @(capability.Supported ? "Supported" : "Unsupported") — @capability.Detail</li> }</ul></details>
+<h2>Components</h2>
+<form method="get"><input type="hidden" name="snapshotId" value="@snapshot" /><label>Kind <input name="kind" value="@Model.Kind" placeholder="Measure, Page, Dataset, Expression…" /></label><label>Component name <input name="search" value="@Model.Search" maxlength="160" /></label><button>Search</button></form>
+<label>Find code in this page <input id="code-search" type="search" /></label>
+@foreach (var group in Model.Components.Items.GroupBy(x => x.Kind))
+{
+    <details open><summary>@group.Key</summary>
+    @foreach (var component in group)
+    {
+        <section class="card code-component"><h3>@component.Name</h3><p>@component.Ownership · @component.Source · @component.Location · Parent: @component.ParentId</p>
+            <pre><code data-language="@component.Language">@component.Definition</code></pre>
+            <a href="/report-explorer/@id/code?snapshotId=@snapshot&amp;componentId=@component.Id">Read first source chunk</a>
+        </section>
+    }
+    </details>
+}
+@if (Model.Components.NextOffset is { } next) { <a asp-action="Details" asp-route-id="@id" asp-route-snapshotId="@snapshot" asp-route-kind="@Model.Kind" asp-route-search="@Model.Search" asp-route-offset="@next">Next components</a> }
+<h2>Static findings</h2>
+@foreach (var finding in Model.Findings.Items) { <section class="card"><p>@finding.Severity · @finding.ValidationType · Confidence: @finding.Confidence</p><p>@finding.Description</p><pre>@finding.Evidence</pre><p>@finding.Limitations @finding.NextStep</p></section> }
+<h2>Version history and comparison</h2>
+@foreach (var version in Model.Versions.Items) { <p><a asp-action="Details" asp-route-id="@id" asp-route-snapshotId="@version.Id">@version.Version · @version.InspectedAt</a> · @version.Hash</p> }
+<form method="get" action="/report-explorer/@id/compare"><label>Before snapshot ID <input name="before" value="@snapshot" required /></label><label>Other report ID <input name="otherReportId" value="@id" required /></label><label>After snapshot ID <input name="after" required /></label><button>Compare snapshots</button></form>
+<p><a href="/teams/inbox">Related Teams requests</a></p>
+<script src="~/report-code.js" asp-append-version="true" defer></script>

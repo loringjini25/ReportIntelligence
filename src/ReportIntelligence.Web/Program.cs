@@ -9,6 +9,7 @@ using ReportIntelligence.Data;
 using ReportIntelligence.Infrastructure;
 using ReportIntelligence.MCP;
 using ReportIntelligence.PowerBI;
+using ReportIntelligence.Reporting;
 using ReportIntelligence.SSRS;
 using ReportIntelligence.Web;
 using Serilog;
@@ -41,16 +42,16 @@ builder.Services.AddDbContext<WorkspaceDb>(options =>
         options.UseSqlServer(connection);
     }
 });
-builder.Services.AddSingleton<IReportCatalog>(_ =>
+builder.Services.AddSingleton<DemonstrationCatalog>(_ =>
 {
     if (!mode.Synthetic)
     {
-        return new ReportCatalog([]);
+        return new DemonstrationCatalog([]);
     }
 
     var root = Path.Combine(AppContext.BaseDirectory, "Samples");
     string Sample(string path) => Path.Combine(root, path);
-    return new ReportCatalog(
+    return new DemonstrationCatalog(
     [
         new PbixExportInspector().Inspect(new("weekly-revenue", "Weekly revenue", ReportFormat.PBIX, "Export evidence"),
             Sample("PBIX/weekly-revenue.export.json")),
@@ -61,6 +62,35 @@ builder.Services.AddSingleton<IReportCatalog>(_ =>
             Sample("RDL/DepartmentTotals.rdl"))
     ]);
 });
+builder.Services.AddScoped<IReportCatalog, RegisteredReportCatalog>();
+var approvedRoots = builder.Configuration.GetSection("Reporting:Roots").Get<ApprovedRoot[]>() ?? [];
+if (mode.Synthetic) approvedRoots = [new("synthetic", Path.Combine(AppContext.BaseDirectory, "Samples")), .. approvedRoots];
+var reportingEnvironments = builder.Configuration.GetSection("Reporting:Environments").Get<ReportingEnvironment[]>() ?? [];
+builder.Services.AddSingleton(new ReportingConfiguration(approvedRoots, reportingEnvironments));
+foreach (var environment in reportingEnvironments.Where(x => x.Approved))
+{
+    builder.Services.AddSingleton<IRemoteReportingProvider>(_ =>
+    {
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseDefaultCredentials = environment.WindowsAuthentication }) { Timeout = TimeSpan.FromSeconds(30) };
+        var reader = new ReportingHttp(http, environment);
+        return environment.Kind switch
+        {
+            SourceKind.PowerBiWorkspace => new PowerBiServiceProvider(environment, reader),
+            SourceKind.SsrsServer => new SsrsReportServerProvider(environment, reader),
+            SourceKind.PowerBiReportServer => new PowerBiReportServerProvider(environment, reader),
+            _ => throw new InvalidOperationException("Unsupported reporting environment kind.")
+        };
+    });
+}
+builder.Services.AddSingleton<IDesktopModelReader>(new TomDesktopModelReader(
+    builder.Configuration.GetSection("Reporting:DesktopConnections").Get<DesktopModelConnection[]>() ?? []));
+builder.Services.AddSingleton<PowerBiDesktopProvider>();
+builder.Services.AddSingleton<PowerBiPbipProvider>();
+builder.Services.AddSingleton<IReportingProvider>(sp => sp.GetRequiredService<PowerBiPbipProvider>());
+builder.Services.AddSingleton<IReportingProvider, PowerBiPbixProvider>();
+builder.Services.AddSingleton<IReportingProvider, SsrsRdlProvider>();
+builder.Services.AddScoped<ReportingEngine>();
+builder.Services.AddScoped<IReportingRead>(sp => sp.GetRequiredService<ReportingEngine>());
 builder.Services.AddScoped<IWorkspaceIdentity, AuthenticatedWorkspaceIdentity>();
 builder.Services.AddScoped<WorkspaceGrants>();
 builder.Services.AddScoped<IReportAccess>(x => x.GetRequiredService<WorkspaceGrants>());
@@ -139,7 +169,7 @@ if (mode.Synthetic)
 {
     await using var scope = app.Services.CreateAsyncScope();
     await DemoSeed.InitializeAsync(scope.ServiceProvider.GetRequiredService<WorkspaceDb>(), CancellationToken.None);
-    _ = app.Services.GetRequiredService<IReportCatalog>();
+    _ = scope.ServiceProvider.GetRequiredService<IReportCatalog>();
 }
 await app.RunAsync();
 

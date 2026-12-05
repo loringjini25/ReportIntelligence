@@ -1,0 +1,1 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><ItemGroup><Report Include="UnitTotals.rdl"/><DataSource Include="SharedDemo.rds"/></ItemGroup></Project>

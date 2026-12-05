@@ -67,7 +67,7 @@ internal static class TeamsIntegration
         builder.Services.AddSingleton(new ReportMatchingOptions(
             config.GetSection("Teams:ReportAliases").Get<Dictionary<string, string[]>>() ?? new(),
             config.GetSection("Teams:ReportConversations").Get<Dictionary<string, string[]>>() ?? new()));
-        builder.Services.AddSingleton<IReportMatcher, CatalogReportMatcher>();
+        builder.Services.AddScoped<IReportMatcher, CatalogReportMatcher>();
 
         if (mode.Synthetic || enabled) builder.Services.AddHostedService<TeamsSyncWorker>();
         if (!enabled) return;
