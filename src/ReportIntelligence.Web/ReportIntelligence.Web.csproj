@@ -15,4 +15,9 @@
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <Content Include="../../samples/**/*" Link="Samples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ReportIntelligence.SqlServer\ReportIntelligence.SqlServer.csproj" />
+    <ProjectReference Include="..\ReportIntelligence.Oracle\ReportIntelligence.Oracle.csproj" />
+    <ProjectReference Include="..\ReportIntelligence.Repositories\ReportIntelligence.Repositories.csproj" />
+  </ItemGroup>
 </Project>

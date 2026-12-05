@@ -11,6 +11,9 @@ using ReportIntelligence.MCP;
 using ReportIntelligence.PowerBI;
 using ReportIntelligence.Reporting;
 using ReportIntelligence.SSRS;
+using ReportIntelligence.SqlServer;
+using ReportIntelligence.Oracle;
+using ReportIntelligence.Repositories;
 using ReportIntelligence.Web;
 using Serilog;
 
@@ -91,6 +94,38 @@ builder.Services.AddSingleton<IReportingProvider, PowerBiPbixProvider>();
 builder.Services.AddSingleton<IReportingProvider, SsrsRdlProvider>();
 builder.Services.AddScoped<ReportingEngine>();
 builder.Services.AddScoped<IReportingRead>(sp => sp.GetRequiredService<ReportingEngine>());
+var technicalProfiles = builder.Configuration.GetSection("Technical:Profiles").Get<TechnicalProfile[]>() ?? [];
+if (!mode.Synthetic && builder.Configuration.GetConnectionString("Workspace") is { } applicationConnection)
+{
+    var applicationCatalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(applicationConnection);
+    if (technicalProfiles.Any(p => p.Enabled && p.Kind == TechnicalKind.SqlServer
+        && p.Catalog.Equals(applicationCatalog.InitialCatalog, StringComparison.OrdinalIgnoreCase)
+        && p.Endpoint.Equals(applicationCatalog.DataSource, StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("A monitored SQL Server profile must use a separate database from the application store.");
+}
+if (mode.Synthetic)
+    technicalProfiles =
+    [
+        new TechnicalProfile
+        {
+            Id = "synthetic-database", Kind = TechnicalKind.SyntheticDatabase, Enabled = true, Scopes = ["demo", "DEMO"],
+            Objects = ["demo.DepartmentSales", "demo.Departments", "demo.NetAmount", "demo.UnitSales", "demo.GetDepartmentTotals", "DEMO.REPORTING", "DEMO.SALES"]
+        },
+        new TechnicalProfile
+        {
+            Id = "synthetic-source-files", Kind = TechnicalKind.Directory, Enabled = true,
+            Endpoint = Path.Combine(AppContext.BaseDirectory, "Samples"), Scopes = ["Technical"]
+        },
+        .. technicalProfiles
+    ];
+builder.Services.AddSingleton(new TechnicalConfiguration(technicalProfiles));
+builder.Services.AddSingleton<ITechnicalProvider, SqlServerInvestigationProvider>();
+builder.Services.AddSingleton<ITechnicalProvider, OracleInvestigationProvider>();
+builder.Services.AddSingleton<ITechnicalProvider, SyntheticDatabaseInvestigationProvider>();
+builder.Services.AddSingleton<ITechnicalProvider, RepositoryInvestigationProvider>();
+builder.Services.AddSingleton<IApprovedValidationProvider, SqlServerApprovedValidation>();
+builder.Services.AddScoped<TechnicalEngine>();
+builder.Services.AddScoped<ITechnicalRead>(sp => sp.GetRequiredService<TechnicalEngine>());
 builder.Services.AddScoped<IWorkspaceIdentity, AuthenticatedWorkspaceIdentity>();
 builder.Services.AddScoped<WorkspaceGrants>();
 builder.Services.AddScoped<IReportAccess>(x => x.GetRequiredService<WorkspaceGrants>());

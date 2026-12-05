@@ -1,5 +1,15 @@
 # Development status
 
+## Phase 5 technical evidence
+
+- Added database and repository administration, SQL Server and Oracle catalog readers, committed Git/GitHub/SVN/VisualSVN inspection and approved directory/share reading. Added technical snapshots and revision comparisons with independent grants.
+- Added SQL and Power Query reference extraction, report and application dependency paths, reverse impact and Teams evidence associations. Reports, objects and snapshots must be independently authorized. Inspection changes mark linked reviews potentially outdated.
+- Added 14 authenticated read tools with HTTP and STDIO retrieval. The browser supports predefined SQL Server test aggregates when separately enabled. Oracle runtime, free-form SQL, cross-dataset reconciliation and missing-record validation remain unsupported.
+- Local Git operations and report file reads are exercised against actual disposable files and a repository. SQL Server and Oracle catalog contracts, GitHub and SVN use mocks; no live monitored credentials were supplied. The PBIX case uses approved PBIP definition import and does not verify live Desktop TOM.
+- The Release build and 88 tests pass, preserving all 71 original cases. Checks cover both MCP transports, dashboard routes, Teams evidence, three-format impact, source preservation, validation denial and version comparison. The SQL Server script is idempotent and the application model matches its migration.
+
+Phase 5 acceptance still requires restricted live SQL Server and Oracle test catalogs, an approved GitHub repository, and an approved SVN or VisualSVN server. Phase 2–4 acceptance and limits stay tracked below, including Teams/Graph, Entra, SQL Server application staging, ChatGPT Desktop/custom MCP, live Power BI and SSRS, SOAP-only servers, shared server definitions, cloud pagination, runtime DAX, rendering and automatic collection.
+
 ## Phase 4 unified reporting investigations
 
 - Implemented Report Sources administration with approved server roots/environments, explicit discovery, read ownership, aliases, environment/business/developer metadata and Teams associations. Registrations remain distinct by source and path/native ID.
@@ -36,6 +46,6 @@ The existing synthetic HTTP and STDIO paths remain available through Codex and c
 ## Next work
 
 1. Run the controlled Graph acceptance checklist and verify token renewal, SQL migrations and operating procedures in approved staging.
-2. Implement live PBIX semantic metadata and authorized export import, deeper PBIP coverage, and SSRS and Power BI access. Add approved catalog alias and relationship management interfaces as needed.
-3. Add SQL Server and Oracle reporting metadata, Git/SVN history, and dependency analysis using separate read-only identities.
+2. Verify live Desktop TOM, Power BI Service and Report Server adapters with approved test identities. Expand remaining Phase 4 coverage only after testing the implemented paths.
+3. Run the Phase 5 monitored source acceptance in dedicated SQL Server, Oracle, GitHub and SVN environments.
 4. Add the approved AI provider workflow, expanded bilingual evaluation, evidence-backed proposals, summaries and exports.

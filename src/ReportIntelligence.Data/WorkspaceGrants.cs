@@ -3,7 +3,11 @@ using ReportIntelligence.Application;
 
 namespace ReportIntelligence.Data;
 
-public enum WorkspaceResourceKind { Report = 1, Investigation = 2, Snapshot = 3, Component = 4 }
+public enum WorkspaceResourceKind
+{
+    Report = 1, Investigation = 2, Snapshot = 3, Component = 4,
+    TechnicalSource = 5, TechnicalObject = 6, TechnicalVersion = 7
+}
 
 public sealed class WorkspaceResourceGrant
 {

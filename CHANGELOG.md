@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added SQL Server and Oracle metadata readers, approved Git, GitHub, SVN, VisualSVN and directory sources, immutable technical snapshots, and forward and reverse dependency paths.
+- Added Database and Repository Connections, Technical Object and Dependency Explorers, Teams technical evidence, review staleness, and separately authorized SQL Server test aggregates.
+- Added 14 authenticated read tools for technical evidence, giving 37 tools alongside desktop plugin 0.5.0. Added the Phase 5 application database migration and fixture coverage.
+
 - Added Phase 4 Report Sources/Explorer, actual PBIP/PBIR/TMDL and RDL inspection, supported PBIX import/TOM boundaries and GET-only cloud/report-server adapters.
 - Added immutable snapshots, version comparison, static findings/dependencies, Teams component associations and stale review protection, with an EF migration/idempotent SQL Server script.
 - Added nine consolidated reporting MCP tools (23 total), snapshot/component authorization and desktop plugin 0.4.0. Preserved all 44 original tests; 71 now pass. Live external acceptance remains pending.

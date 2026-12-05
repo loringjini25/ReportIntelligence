@@ -132,7 +132,8 @@ public sealed partial class WorkspaceDb
     }
     private void CheckImmutableSnapshots()
     {
-        if (ChangeTracker.Entries<ReportSnapshot>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
+        if (ChangeTracker.Entries<ReportSnapshot>().Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker.Entries<TechnicalSnapshotRow>().Any(x => x.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Inspection snapshots are immutable.");
     }
 }

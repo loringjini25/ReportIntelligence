@@ -1,5 +1,7 @@
 # Workspace resource grants
 
+Phase 5 uses additional exact kinds in the existing `ResourceGrants` table. Kind `5` authorizes a technical source using its GUID in `N` format. Kind `6` authorizes a selected database object or repository file using its 64-character ID. Kind `7` authorizes an immutable technical snapshot using its GUID in `N` format. An administrator registering, discovering and capturing resources gets owner grants at those stages. Other readers need each relevant grant, the matching tenant, and a currently enabled approved deployment profile. The regular report and investigation grants still apply independently when traversing related evidence.
+
 In a non-demo deployment, Entra validates the connection and `Reports.Read` or `Reports.Review` gives access to the relevant transport. The database then scopes content to the verified `tid` and `oid` claims. Missing identity or grants denies access. Role membership alone grants zero resources.
 
 The `ResourceGrants` migration adds a table keyed by tenant ID, object ID, resource kind, and exact case-sensitive resource ID. A report needs a report grant. A request and its findings, proposal, review history or review endpoint need both an investigation grant and a grant on its associated report. Lists filter before pagination. Grants are checked on each request.

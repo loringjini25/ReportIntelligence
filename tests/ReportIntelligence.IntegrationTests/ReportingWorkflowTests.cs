@@ -51,7 +51,8 @@ public sealed class ReportingWorkflowTests
         else transport = new HttpClientTransport(new() { Endpoint = new Uri(http.BaseAddress!, "mcp"), TransportMode = HttpTransportMode.StreamableHttp }, http);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
-        Assert.Equal(23, (await client.ListToolsAsync(cancellationToken: timeout.Token)).Count);
+        Assert.Equal(ReadOnlyToolNames.All.Order(StringComparer.Ordinal),
+            (await client.ListToolsAsync(cancellationToken: timeout.Token)).Select(x => x.Name).Order(StringComparer.Ordinal));
         var measure = await Call("get_report_components", new() { ["reportId"] = pbip.Id, ["snapshotId"] = p, ["kind"] = "Measure" });
         Assert.Contains("Occupancy %", measure.GetRawText()); Assert.Contains("DIVIDE", measure.GetRawText());
         var component = measure.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "Occupancy %");

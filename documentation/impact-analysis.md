@@ -1,0 +1,9 @@
+# Impact analysis
+
+Select a database object or report component in Dependency Explorer and choose **Trace impact**. MCP clients can call `get_change_impact` with the node ID. Use `kind=Report` for report paths or a format such as `RDL`. The environment and resolution filters narrow authorized results. Each path includes the relationship and snapshot evidence that supports it. Report, application file and investigation links appear when their own resources are granted and their associations are present.
+
+For a synthetic drill-down, start at `demo.DepartmentSales`. A catalog or parsed path can reach `UnitSales`, then `GetDepartmentTotals`, when each object has a selected snapshot. An RDL dataset query or recognized Power Query path adds a report dependency when the source is explicitly associated. The integration test captures real synthetic RDL and PBIP files and a PBIX authorized-import fixture, then checks all three report formats from the same procedure.
+
+Parsed syntax confirms the presence of a reference and not the runtime execution path. Inferred references and associations are weaker. Unresolved, external, inaccessible and dynamic areas leave unknown impact. An empty result conveys only that no authorized path was found in the inspected evidence and traversal budget. It never establishes that the object is safe to change.
+
+A Teams request can pin a matching technical snapshot and authorized report component evidence. The application keeps ambiguous candidates and asks for clarification in the existing intake workflow. A changed current technical fingerprint marks reports associated with that connection and pinned investigations potentially outdated. This is conservative at the connection level because inspected dependency coverage can be incomplete. Evidence associations and review status remain application database records.

@@ -18,7 +18,8 @@ public static class ReportMcp
     {
         services.AddHttpContextAccessor();
         services.AddMcpServer().WithHttpTransport(options =>
-            options.SessionMode = HttpServerSessionMode.Stateless).WithTools<CatalogTools>().WithTools<TeamsTools>().WithTools<ReportingTools>();
+            options.SessionMode = HttpServerSessionMode.Stateless).WithTools<CatalogTools>().WithTools<TeamsTools>()
+            .WithTools<ReportingTools>().WithTools<TechnicalTools>();
     }
 
     public static void MapReportMcp(this IEndpointRouteBuilder endpoints, string policy) =>

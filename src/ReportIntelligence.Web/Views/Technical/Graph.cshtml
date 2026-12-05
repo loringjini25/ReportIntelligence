@@ -1,0 +1,32 @@
+@model ReportIntelligence.Web.TechnicalGraphView
+@{ ViewData["Title"] = "Dependency Explorer"; }
+<h1>Dependency Explorer</h1>
+<form method="get">
+    <label>Report, component or technical object ID <input name="id" value="@Model.Id" required maxlength="160" /></label>
+    <label>Snapshot ID <input name="versionId" value="@Model.VersionId" /></label>
+    <label>Environment <input name="environment" value="@Model.Environment" /></label>
+    <label>Node type or report format <input name="kind" value="@Model.Kind" /></label>
+    <label>Resolution <select name="resolution"><option value="">Any</option>
+    @foreach (var status in Enum.GetValues<ReportIntelligence.Core.Resolution>()) { <option selected="@(Model.Resolution == status)">@status</option> }
+    </select></label>
+    <button name="reverse" value="false">Trace dependencies</button><button name="reverse" value="true">Trace impact</button>
+</form>
+@if (Model.Graph.Root is { } root)
+{
+    <h2>@root.Name</h2>
+    @foreach (var limit in Model.Graph.Limitations) { <p>@limit</p> }
+    @foreach (var path in Model.Graph.Paths.Items)
+    {
+        <section class="card">
+            <h3>@path.Node.Name · @path.Node.Kind</h3>
+            @if (path.Node.ReportId is { } report) { <p><a href="/report-explorer/@report?snapshotId=@path.Node.VersionId">Open report evidence</a></p> }
+            else if (path.Node.VersionId is Guid sid) { <p><a href="/technical-evidence/@path.Node.Id/@sid">Open object evidence</a></p> }
+            <ol>@foreach (var edge in path.Edges)
+            {
+                <li>@edge.Type · @edge.Resolution · Confidence @edge.Confidence · @edge.Evidence · @edge.Version</li>
+            }</ol>
+        </section>
+    }
+    @if (Model.Graph.Paths.NextOffset is int next) { <a asp-action="Graph" asp-route-id="@Model.Id" asp-route-versionId="@Model.VersionId" asp-route-reverse="@Model.Reverse" asp-route-environment="@Model.Environment" asp-route-kind="@Model.Kind" asp-route-resolution="@Model.Resolution" asp-route-offset="@next">Next paths</a> }
+}
+else if (Model.Id.Length > 0) { <p>Evidence is unavailable.</p> }

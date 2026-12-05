@@ -1,0 +1,30 @@
+@model ReportIntelligence.Web.TechnicalSourcesView
+@{ ViewData["Title"] = Model.Repositories ? "Repository Connections" : "Database Connections"; }
+<h1>@ViewData["Title"]</h1>
+@if (Model.CanManage)
+{
+    <form method="post" action="/technical/register" class="card">
+        @Html.AntiForgeryToken()
+        <label>Approved profile <select name="profileId" required>
+            @foreach (var p in Model.Profiles) { <option value="@p.Id">@p.Id (@p.Kind)</option> }
+        </select></label>
+        <label>Name <input name="name" required maxlength="160" /></label>
+        <label>Environment <input name="environment" value="Development" required maxlength="80" /></label>
+        <label>Business area <input name="businessArea" maxlength="160" /></label>
+        <label>Responsible developer <input name="developer" maxlength="160" /></label>
+        <button>Register</button>
+    </form>
+}
+@foreach (var source in Model.Sources.Items)
+{
+    <section class="card">
+        <h2><a href="/technical/@source.Id">@source.Name</a></h2>
+        <p>@source.Kind · @source.Environment · @(source.Enabled ? "Enabled" : "Disabled")</p>
+        @if (source.BusinessArea.Length > 0 || source.Developer.Length > 0) { <p>@source.BusinessArea · @source.Developer</p> }
+        <details><summary>Capabilities and limitations</summary>
+            <ul>@foreach (var entry in source.Capabilities.Concat(source.Limitations)) { <li>@entry</li> }</ul>
+        </details>
+    </section>
+}
+@if (Model.Sources.Items.Count == 0) { <p>No granted connections.</p> }
+@if (Model.Sources.NextOffset is int next) { <a href="?offset=@next">Next connections</a> }

@@ -284,6 +284,20 @@ public sealed class ReportingEngine(WorkspaceDb db, IWorkspaceIdentity identity,
             .Where(x => allowed.Contains(x.From) && (x.To is null || allowed.Contains(x.To)))
             .Select(x => x with { Reference = Cut(x.Reference, 1000), Evidence = Cut(x.Evidence, 600) }), offset, limit);
     }
+
+    internal async Task<(InspectionOverview Overview, ReportComponent[] Components, ReportDependency[] Dependencies)?> GraphSnapshotAsync(
+        string reportId, Guid? snapshotId, CancellationToken token)
+    {
+        var overview = await OverviewAsync(reportId, snapshotId, token);
+        if (overview is null) return null;
+        var snapshot = await Snapshot(reportId, overview.Snapshot.Id, token);
+        if (snapshot is null) return null;
+        var allowed = await Allowed(snapshot, token);
+        var ids = allowed.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var parsed = JsonSerializer.Deserialize<InspectionResult>(snapshot.EvidenceJson, Json)!;
+        return (overview, allowed, parsed.Dependencies.Where(x => ids.Contains(x.From)
+            && (x.To is null || ids.Contains(x.To))).ToArray());
+    }
     public async Task<Page<InspectionFinding>> FindingsAsync(string reportId, Guid snapshotId, int offset, int limit, CancellationToken token)
     {
         var snapshot = await Snapshot(reportId, snapshotId, token); if (snapshot is null) return new([], null);

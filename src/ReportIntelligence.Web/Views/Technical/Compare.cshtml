@@ -1,0 +1,12 @@
+@model ReportIntelligence.Core.TechnicalComparison
+@{ ViewData["Title"] = "Technical snapshot comparison"; }
+<h1>Technical snapshot comparison</h1>
+<p>@Model.Status</p>
+<p>@Model.Before.Revision → @Model.After.Revision</p>
+@if (Model.FirstChangedLine is int line)
+{
+    <h2>First changed line @line</h2>
+    <h3>Before</h3><pre>@Model.BeforeCode</pre>
+    <h3>After</h3><pre>@Model.AfterCode</pre>
+}
+<ul>@foreach (var property in Model.Metadata.Items) { <li>@property.Change · @property.Kind · @property.Name · @property.Before → @property.After</li> }</ul>

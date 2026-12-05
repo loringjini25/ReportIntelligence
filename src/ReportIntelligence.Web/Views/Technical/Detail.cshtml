@@ -1,0 +1,27 @@
+@model ReportIntelligence.Web.TechnicalDetailView
+@{ var item = Model.Definition.Object; var version = Model.Definition.Version; ViewData["Title"] = item.Name; }
+<h1>@item.Name</h1>
+<p>@item.Scope · @item.Kind · @item.Environment</p>
+<p>Connection @item.SourceId · Revision @version.Revision · Modified @version.Modified · Inspected @version.Inspected</p>
+<p>Fingerprint <code>@version.Hash</code></p>
+<details open><summary>Source definition</summary>
+    @if (Model.Definition.Code is { } code) { <pre class="code-component"><code data-language="sql">@code</code></pre> }
+    else { <p>Source definition is unavailable.</p> }
+    @if (Model.Definition.NextOffset is int next) { <a asp-action="Detail" asp-route-id="@item.Id" asp-route-version="@version.Id" asp-route-offset="@next">Next source chunk</a> }
+</details>
+<h2>Object metadata</h2>
+<ul>@foreach (var property in Model.Definition.Metadata.Items) { <li>@property.Category · @property.Name · @property.Value</li> }</ul>
+@if (Model.Definition.Metadata.NextOffset is int metadataNext) { <a asp-action="Detail" asp-route-id="@item.Id" asp-route-version="@version.Id" asp-route-metadataOffset="@metadataNext">Next metadata page</a> }
+<h2>Version history</h2>
+<ul>@foreach (var snapshot in Model.Versions.Items) { <li><a asp-action="Detail" asp-route-id="@item.Id" asp-route-version="@snapshot.Id">@snapshot.Revision · @snapshot.Inspected</a> · @snapshot.Id</li> }</ul>
+<form method="get" action="/technical-compare">
+    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="before" value="@version.Id" />
+    <label>Other object ID <input name="otherId" value="@item.Id" required /></label>
+    <label>Other snapshot ID <input name="after" required /></label><button>Compare snapshots</button>
+</form>
+<h2>Related reports</h2>
+<ul>@foreach (var report in Model.Impact.Paths.Items.Select(x => x.Node).DistinctBy(x => x.Id)) { <li><a href="/report-explorer/@report.ReportId?snapshotId=@report.VersionId">@report.Name (@report.Format)</a></li> }</ul>
+<p><a asp-action="Graph" asp-route-id="@item.Id" asp-route-versionId="@version.Id">Dependencies</a> ·
+<a asp-action="Graph" asp-route-id="@item.Id" asp-route-versionId="@version.Id" asp-route-reverse="true">Reverse impact</a></p>
+<details><summary>Inspection limitations</summary><ul>@foreach (var value in Model.Definition.Limitations) { <li>@value</li> }</ul></details>
+<script src="~/report-code.js" asp-append-version="true" defer></script>

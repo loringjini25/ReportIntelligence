@@ -1,0 +1,55 @@
+{
+  "Technical": {
+    "Profiles": [
+      {
+        "Id": "sql-test",
+        "Kind": "SqlServer",
+        "TenantId": "11111111-1111-1111-1111-111111111111",
+        "Environment": "Test",
+        "Endpoint": "tcp:sql-test.example.test,1433",
+        "Catalog": "ReportingFixture",
+        "Authentication": "SqlPassword",
+        "User": "fixture_metadata",
+        "SecretVariable": "REPORTINTELLIGENCE_SQL_METADATA_SECRET",
+        "Scopes": ["demo"],
+        "Objects": ["demo.GetDepartmentTotals", "demo.DepartmentSales"],
+        "TimeoutSeconds": 15,
+        "Enabled": false,
+        "Validation": {
+          "Enabled": false,
+          "User": "fixture_validation",
+          "SecretVariable": "REPORTINTELLIGENCE_SQL_VALIDATION_SECRET",
+          "Operations": [
+            {"Id": "sales-count", "Schema": "demo", "Table": "DepartmentSales", "Operation": "Count"}
+          ]
+        }
+      },
+      {
+        "Id": "oracle-test",
+        "Kind": "Oracle",
+        "TenantId": "11111111-1111-1111-1111-111111111111",
+        "Environment": "Test",
+        "Endpoint": "REPORTING_FIXTURE_TCPS",
+        "Catalog": "REPORTING_FIXTURE_TCPS",
+        "Authentication": "OraclePassword",
+        "User": "FIXTURE_METADATA",
+        "SecretVariable": "REPORTINTELLIGENCE_ORACLE_METADATA_SECRET",
+        "Scopes": ["DEMO"],
+        "Objects": ["DEMO.REPORTING", "DEMO.SALES"],
+        "Enabled": false
+      },
+      {
+        "Id": "github-test",
+        "Kind": "GitHub",
+        "TenantId": "11111111-1111-1111-1111-111111111111",
+        "Environment": "Test",
+        "Endpoint": "fixture-owner/fixture-repo",
+        "Revision": "develop",
+        "Scopes": ["reports", "sql"],
+        "Extensions": [".sql", ".rdl", ".pbip", ".tmdl"],
+        "SecretVariable": "REPORTINTELLIGENCE_REPOSITORY_READ_TOKEN",
+        "Enabled": false
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "report-intelligence",
-  "version": "0.4.0",
-  "description": "Inspect authorized PBIX, PBIP and RDL evidence, snapshots, components, dependencies and Teams investigations through 23 authenticated read-only MCP tools."
+  "version": "0.5.0",
+  "description": "Read authorized report, database, repository and Teams evidence through 37 authenticated tools."
 }

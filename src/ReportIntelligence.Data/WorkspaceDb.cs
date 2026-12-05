@@ -37,6 +37,7 @@ public sealed partial class WorkspaceDb(DbContextOptions<WorkspaceDb> options) :
             "DATALENGTH([ResourceId]) > 0 AND DATALENGTH([ResourceId]) = 2 * LEN([ResourceId]) AND [ResourceId] NOT LIKE N'%[^A-Za-z0-9_-]%'"));
         ConfigureTeams(modelBuilder);
         ConfigureReporting(modelBuilder);
+        ConfigureTechnical(modelBuilder);
     }
 }
 

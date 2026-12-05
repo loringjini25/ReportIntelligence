@@ -6,7 +6,8 @@ using ReportIntelligence.Core;
 namespace ReportIntelligence.Data;
 
 public sealed class RequestIntake(WorkspaceDb db, TeamsReads reads, IRequestClassificationService classifier,
-    IReportMatcher matcher, IReportCatalog catalog, WorkspaceMode mode, IReportAccess access, TimeProvider clock, IReportingRead reporting)
+    IReportMatcher matcher, IReportCatalog catalog, WorkspaceMode mode, IReportAccess access, TimeProvider clock, IReportingRead reporting,
+    TechnicalEngine technical)
 {
     internal async Task<int> ClassifyAsync(TeamsConversation conversation, IReadOnlyList<TeamsMessage> changed, CancellationToken token)
     {
@@ -73,7 +74,11 @@ public sealed class RequestIntake(WorkspaceDb db, TeamsReads reads, IRequestClas
                 or RequestCategory.NoDevelopmentAction or RequestCategory.Clarification)
                 continue;
 
-            var candidates = matcher.Match(message.Text, conversation.Name);
+            var technicalMatch = await technical.MatchAsync(message.Text, token);
+            var candidates = matcher.Match(message.Text, conversation.Name)
+                .Concat(technicalMatch.Candidates.GroupBy(x => x.ReportId).Select(x => new ReportCandidate(x.Key, x.First().ReportName,
+                    x.First().Format, ["Authorized inspected dependency matches the request."])))
+                .DistinctBy(x => x.Id).Take(12).ToList();
             var needsDate = rough.Category == RequestCategory.BusinessRuleChange && rough.EffectiveDates.Count == 0;
             var missing = candidates.Count switch
             {
@@ -83,6 +88,14 @@ public sealed class RequestIntake(WorkspaceDb db, TeamsReads reads, IRequestClas
                 _ => ""
             };
             var id = $"T-{message.Id:N}";
+            foreach (var node in technicalMatch.Evidence)
+                db.RequestTechnicalEvidence.Add(new() { RequestId = id, SnapshotId = node.VersionId!.Value });
+            foreach (var candidate in technicalMatch.Candidates.DistinctBy(x => (x.ReportVersion, x.ComponentId)))
+                db.RequestComponentAssociations.Add(new()
+                {
+                    RequestId = id, ReportId = candidate.ReportId, SnapshotId = candidate.ReportVersion,
+                    ComponentId = candidate.ComponentId, Reason = "Inspected report dependency leads to a named technical object."
+                });
             var reportId = candidates.Count == 1 ? candidates[0].Id : "";
             Guid? sourceSnapshot = null;
             foreach (var candidate in candidates)

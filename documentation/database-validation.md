@@ -1,0 +1,11 @@
+# Approved SQL Server validation
+
+Business data validation is disabled by default. The Phase 5 browser can run fixed aggregate operations only on a separately approved Development or Test SQL Server profile. It supports a count, a date-range count, a null count, duplicate groups for one approved column, and a limited numeric sum. Oracle runtime validation, reconciliation, missing-record detection across datasets and free-form SQL or PL/SQL remain unsupported.
+
+Provision a separate SQL login restricted to CONNECT, database VIEW DEFINITION for the catalog safety check, and SELECT on only the required ordinary base tables or approved columns. Give it no write, EXECUTE or DDL permissions. Keep the metadata and validation users and credential bindings distinct. Use a dedicated stable fixture or test database where the approved table cannot be replaced or altered by untrusted actors.
+
+Set `Validation.Enabled` to true on the approved test profile. Supply its distinct `User` and named `SecretVariable`. Each operation needs a unique ID, approved schema/table, operation enum value, and a column where used. A configured operation only appears after the table is selected and granted. The browser requires `Reports.Admin` and antiforgery protection. Date ranges use an inclusive start, exclusive end and a maximum of 31 days.
+
+At run time the adapter verifies the object against the fixed base-table catalog query and checks eligible types and restrictions, including row-level security predicates, computed columns, encrypted columns, external and special table classes. The statement is generated exclusively from a fixed operation and checked identifiers. Date values are bound as parameters. The adapter returns one scalar with short connection and command timeouts and shares the inspection concurrency limit. Run status is audited in the application store. There is no MCP validation tool.
+
+Database permissions and controlled fixture ownership enforce the source boundary. A parser, read-intent flag or rollback cannot authorize arbitrary SQL. For live acceptance use disposable synthetic data. Verify the fixed aggregate outputs, attempt an unapproved operation ID and invalid date range, and verify the independent service account has only the intended permissions. Run mutation tests only in disposable environments under separate authorization.

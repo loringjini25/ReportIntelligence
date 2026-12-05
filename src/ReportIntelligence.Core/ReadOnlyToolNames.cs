@@ -9,6 +9,20 @@ public static class ReadOnlyToolNames
         "get_conversation_context", "search_teams_messages", "get_message_details", "get_request_messages",
         "get_request_clarifications", "get_requests_by_report", "get_teams_sync_status",
         "search_reports", "get_report_capabilities", "get_report_components", "get_report_source_evidence",
-        "get_report_dependencies", "get_report_versions", "compare_report_versions", "get_report_inspection_findings", "get_request_report_components"
+        "get_report_dependencies", "get_report_versions", "compare_report_versions", "get_report_inspection_findings", "get_request_report_components",
+        "get_database_connections",
+        "get_database_objects",
+        "get_database_object_definition",
+        "get_database_object_dependencies",
+        "get_database_object_versions",
+        "compare_database_object_versions",
+        "get_monitored_repositories",
+        "get_repository_files",
+        "get_repository_file_definition",
+        "get_repository_file_history",
+        "compare_repository_file_versions",
+        "get_dependency_graph",
+        "get_change_impact",
+        "get_request_technical_evidence"
     };
 }

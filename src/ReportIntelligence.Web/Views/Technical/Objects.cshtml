@@ -1,0 +1,65 @@
+@model ReportIntelligence.Web.TechnicalObjectsView
+@{ ViewData["Title"] = "Technical Object Explorer"; }
+<h1>Technical Object Explorer</h1>
+<p>Connection @Model.SourceId</p>
+@if (Model.CanManage)
+{
+    <section class="card">
+        <form method="post" action="/technical/@Model.SourceId/discover">
+            @Html.AntiForgeryToken()
+            <button name="probe" value="true">Test connection</button><button name="probe" value="false">Discover approved resources</button>
+        </form>
+        <form method="post" action="/technical/@Model.SourceId/status">
+            @Html.AntiForgeryToken()
+            <button name="enabled" value="true">Enable</button><button name="enabled" value="false">Disable and revoke reads</button>
+        </form>
+        <form method="post" action="/technical/@Model.SourceId/associate">
+            @Html.AntiForgeryToken()
+            <label>Inspected report ID <input name="reportId" required maxlength="64" /></label><button>Associate report</button>
+        </form>
+        <details><summary>Connection history</summary>
+            <ul>@foreach (var run in Model.Runs.Items) { <li>@run.At · @run.Operation · @run.Status</li> }</ul>
+            @if (Model.Runs.NextOffset is int runNext) { <a asp-action="Objects" asp-route-id="@Model.SourceId" asp-route-runOffset="@runNext">Next runs</a> }
+        </details>
+    </section>
+}
+@if (Model.Validations.Count > 0)
+{
+    <form method="post" action="/technical/@Model.SourceId/validate" class="card">
+        @Html.AntiForgeryToken()
+        <h2>Approved validation</h2>
+        <label>Operation <select name="operationId">
+            @foreach (var validation in Model.Validations) { <option value="@validation.Id">@validation.Id · @validation.Operation</option> }
+        </select></label>
+        <label>From, inclusive <input name="from" type="date" /></label>
+        <label>To, exclusive <input name="to" type="date" /></label>
+        <button>Run approved aggregate</button>
+    </form>
+}
+<form method="get">
+    <label>Name or source text <input name="search" value="@Model.Search" maxlength="160" /></label>
+    <label>Exact schema <input name="schema" value="@Context.Request.Query["schema"]" /></label>
+    <button>Search</button>
+</form>
+@foreach (var item in Model.Objects.Items)
+{
+    <section class="card">
+        <h2>@item.Name</h2>
+        <p>@item.Scope · @item.Kind · @item.Environment</p>
+        @if (item.VersionId is Guid version) { <p><a href="/technical-evidence/@item.Id/@version">Read inspected evidence</a></p> }
+        @if (Model.CanManage)
+        {
+            <form method="post" action="/technical/@Model.SourceId/select">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="resourceId" value="@item.Id" />
+                <button name="selected" value="true">Select</button><button name="selected" value="false">Revoke selection</button>
+            </form>
+            <form method="post" action="/technical/@Model.SourceId/inspect">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="resourceId" value="@item.Id" />
+                <label>Optional approved revision <input name="revision" maxlength="128" /></label><button>Capture snapshot</button>
+            </form>
+        }
+    </section>
+}
+@if (Model.Objects.NextOffset is int next) { <a asp-action="Objects" asp-route-id="@Model.SourceId" asp-route-search="@Model.Search" asp-route-schema="@Context.Request.Query["schema"]" asp-route-offset="@next">Next resources</a> }
