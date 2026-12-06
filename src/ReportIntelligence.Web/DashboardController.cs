@@ -3,20 +3,22 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ReportIntelligence.Application;
 using ReportIntelligence.Core;
+using ReportIntelligence.Data;
 
 namespace ReportIntelligence.Web;
 
-public sealed record DashboardModel(SystemStatus System, Page<RequestSummary> Requests, Page<ReportSummary> Reports);
+public sealed record DashboardModel(SystemStatus System, Page<RequestSummary> Requests, Page<ReportSummary> Reports, DeveloperOverview Developer);
 public sealed record InvestigationModel(Investigation Investigation, ReportSummary? Report, bool CanReview);
 
 [Authorize(Policy = WorkspaceAuth.BrowserRead)]
 public sealed class DashboardController(
-    ReadWorkspace workspace, WorkspaceMode mode, IReviewWorkflow reviews, IAuthorizationService authorization) : Controller
+    ReadWorkspace workspace, WorkspaceMode mode, IReviewWorkflow reviews, IAuthorizationService authorization, DeveloperWorkspace developer) : Controller
 {
     [HttpGet("/")]
     public async Task<IActionResult> Index(int offset, CancellationToken cancellationToken) =>
         View(new DashboardModel(workspace.Status, await workspace.RequestsAsync(offset, 10, cancellationToken),
-            await workspace.ReportsAsync(0, ReadWorkspace.PageLimit, cancellationToken)));
+            await workspace.ReportsAsync(0, ReadWorkspace.PageLimit, cancellationToken),
+            await developer.OverviewAsync(new(), null, cancellationToken)));
 
     [HttpGet("/reports/{id}")]
     public async Task<IActionResult> Report(string id, CancellationToken cancellationToken) =>

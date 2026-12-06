@@ -12,6 +12,8 @@
         <span>@Model.System.SourceAccess source access</span>
     </div>
 </header>
+<p><a class="request-link" href="/developer">Developer Workspace and implementation checklist</a></p>
+<partial name="~/Views/Developer/_Counts.cshtml" model="Model.Developer.Summary" />
 
 <section class="panel" aria-labelledby="queue">
     <div class="panel-head"><h2 id="queue">Investigation queue</h2><span>Ordered by priority</span></div>

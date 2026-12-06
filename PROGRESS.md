@@ -1,5 +1,9 @@
 # Development status
 
+## Phase 7 developer workspace
+
+Individual proposal decisions, manual implementation, validation comparisons, historical business rules, authorized knowledge imports, opt-in summaries and six export formats are available. The synthetic evaluation exercises partial approval, stale sources, implementation snapshots, validation and revocation. HTTP and STDIO expose 59 authenticated reads. [Daily guide](documentation/developer-workspace.md) · [Live acceptance matrix](documentation/live-acceptance.md)
+
 ## Phase 6 AI investigations
 
 The browser queues and reviews investigations against versioned Teams, report and technical evidence. Five network adapters and two in-process modes share structured output validation. The demo uses in-process modes with synthetic data. Source versions and access are checked again before approval. Automatic intake requires explicitly configured rules. HTTP and STDIO expose 46 reads. See [AI investigation](documentation/ai-investigation.md), [evaluation](documentation/ai-evaluation.md) and [earlier live acceptance](#phase-5-technical-evidence).

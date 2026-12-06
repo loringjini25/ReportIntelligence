@@ -36,8 +36,8 @@ public sealed class AiInvestigationController(AiInvestigations ai, IInvestigatio
     [HttpPost("/ai/investigations/start")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = WorkspaceAuth.BrowserReview)]
-    public async Task<IActionResult> Start(string request, AiScope scope, string? component, string provider, CancellationToken token) =>
-        ModelState.IsValid && await ai.StartAsync(request, scope, component, provider, token) is { } run
+    public async Task<IActionResult> Start(string request, AiScope scope, string? component, string provider, DateOnly? reportingDate, CancellationToken token) =>
+        ModelState.IsValid && await ai.StartAsync(request, scope, component, provider, token, reportingDate) is { } run
             ? RedirectToAction(nameof(Run), new { id = run.Id }) : Conflict("The investigation could not be queued. Check request access, scope, and provider availability.");
 
     [HttpPost("/ai/investigations/{id:guid}/action")]

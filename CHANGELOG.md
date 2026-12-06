@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a Developer Workspace with evidence-bound per-change review, manual implementation records, typed validation, reusable checks, and reviewer feedback.
+- Added approved historical rule periods, knowledge imports, authorized daily and weekly summaries, and six private export formats.
+- Added 13 read-only MCP capabilities, desktop plugin 0.7.0, and an additive application database migration.
+
 - Added evidence-based AI investigations, tenant provider profiles, business rule versions, budgeted execution, and human review of cited code proposals.
 - Added a SQL Server migration and nine read-only tools for saved AI results. Desktop plugin 0.6.0 exposes the same 46 tools over STDIO and HTTP.
 

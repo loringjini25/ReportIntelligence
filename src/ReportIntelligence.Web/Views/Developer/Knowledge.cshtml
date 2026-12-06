@@ -1,0 +1,44 @@
+@model DeveloperKnowledgePage
+@{ ViewData["Title"] = "Business Knowledge Center"; }
+<header class="intro"><div><h1>Business Knowledge Center</h1><p><a href="/ai/business-rules">Approved business rules and versions</a></p></div></header>
+<section class="panel pad">
+    <h2>Reference documents</h2>
+    <form method="get" class="developer-form">
+        <label>Report ID <input name="report" value="@Model.Report"></label>
+        <label>Keyword <input name="search" value="@Model.Search"></label>
+        <button>Search documents</button>
+    </form>
+    @if (Model.Documents.Items.Count == 0) { <p>No authorized documents match.</p> }
+    <ul>
+    @foreach (var item in Model.Documents.Items)
+    {
+        <li><a asp-action="Knowledge" asp-route-id="@item.Id" asp-route-report="@Model.Report" asp-route-search="@Model.Search">@item.Title</a>
+            · @item.Format · Version @item.Version · @item.ReportId · @(item.Incomplete ? "Partial extraction" : "Text extracted")</li>
+    }
+    </ul>
+    @if (Model.Documents.NextOffset is { } next)
+    { <a asp-action="Knowledge" asp-route-offset="@next" asp-route-report="@Model.Report" asp-route-search="@Model.Search">Next documents</a> }
+</section>
+@if (Model.Selected is { } selected)
+{
+    <section class="panel pad"><h2>@selected.Document.Title</h2>
+        <p>Version @selected.Document.Version · Series @selected.Document.Series · Fingerprint @selected.Document.Fingerprint</p>
+        <p>Imported reference text · @(selected.Document.Incomplete ? "Some source content could not be extracted." : "Available for manual review.")</p>
+        <pre>@selected.Text</pre>
+        @if (selected.NextOffset is { } offset) { <a asp-action="Knowledge" asp-route-id="@selected.Document.Id" asp-route-textOffset="@offset">Next excerpt</a> }
+    </section>
+}
+@if (Model.Admin)
+{
+    <section class="panel pad">
+        <h2>Import an authorized document</h2>
+        <form method="post" asp-action="Import" enctype="multipart/form-data" class="developer-form">
+            <label>Title <input name="title" required maxlength="140"></label>
+            <label>Report ID <input name="report" required value="@Model.Report"></label>
+            <label>Business rule version ID <input name="rule"></label><label>Investigation run ID <input name="run"></label>
+            <label>Existing document series <input name="series"></label><label>Previous version <input name="previousVersion" type="number" min="0" value="0"></label>
+            <label>Reference file <input name="file" type="file" accept=".md,.txt,.docx,.pdf,.xlsx,.sql,.xml,.json" required></label>
+            <button>Import text</button>
+        </form>
+    </section>
+}

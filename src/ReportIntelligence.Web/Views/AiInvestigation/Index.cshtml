@@ -28,6 +28,7 @@
                 <select id="scope" name="scope" asp-items="Html.GetEnumSelectList<AiScope>()"></select>
                 <label for="component">Component or object IDs separated by commas, or a second report ID for environment comparison</label>
                 <input id="component" name="component" maxlength="325">
+                <label for="reportingDate">Reporting period date</label><input id="reportingDate" name="reportingDate" type="date">
                 <button type="submit">Start investigation</button>
             </form>
         }

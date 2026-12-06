@@ -1,5 +1,7 @@
 # Security
 
+Phase 7 decisions and validation records update the application database. The browser-only SQL aggregate route retains the restricted validation identity, operation and test environment boundary. Review, summaries, knowledge and downloads recheck current resource access. Export packages use bounded sanitized data and inert spreadsheet cells. Document imports extract bounded text and reject active Office parts and external XML entities. [Export security](documentation/export-security.md) · [Validation restrictions](documentation/database-validation.md)
+
 Phase 6 uses authorized pinned evidence, tenant-approved provider and model profiles, an isolated evidence message and strict output validation. The application exposes model calls without callable tools. Budgets reserve before outbound inference. Provider secrets are held in named environment variables. Review is an internal application decision. [AI security](documentation/ai-security.md) · [Data processing](documentation/ai-data-processing.md)
 
 Phase 5 extends exact tenant, source, object and snapshot grants to database and repository evidence. Catalog queries are fixed and parameterized. Report graph traversal only resolves authorized endpoints. Read-only repository adapters reject uncontrolled origins, paths, indirection and command inputs. Browser-only SQL Server test aggregates require a separately enabled fixed operation and restricted independent principal. See [technical evidence security](documentation/database-security.md).

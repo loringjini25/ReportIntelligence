@@ -1,0 +1,186 @@
+@model DeveloperChangePage
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "Review and implementation";
+    var item = Model.Detail;
+    var task = item.Task;
+    var proposal = item.Proposal;
+    var diff = CodeComparison.From(proposal);
+    var actual = item.Implementations.FirstOrDefault();
+    var patch = string.Join(Environment.NewLine, diff.RemovedLines.Select(x => "- " + x).Concat(diff.AddedLines.Select(x => "+ " + x)));
+}
+<header class="intro"><div><h1>@task.Component</h1><p>@task.Report · @task.Format · @task.Environment · @task.Status</p>
+    <a href="/ai/investigations/@task.RunId">Investigation evidence</a> ·
+    <a asp-action="Review" asp-route-run="@task.RunId">Approval center</a> ·
+    <a asp-action="Exports" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId">Export change</a></div></header>
+@if (task.Stale)
+{
+    <p role="status">Evidence changed. A new investigation is required to approve this proposal. Earlier decisions remain in the history.</p>
+}
+<section class="panel pad">
+    <h2>Code comparison</h2>
+    <p>@proposal.Source · Snapshot @proposal.Snapshot · @proposal.Fingerprint</p>
+    <p>@proposal.Explanation · Finding @proposal.FindingId · Requirement @proposal.RequirementEvidenceId</p>
+    <p>Dependency evidence @string.Join(", ", proposal.DependencyEvidenceIds)</p>
+    <p>Estimated complexity @task.Complexity</p>
+    @if (task.Prerequisites.Length > 0) { <p>Review prerequisite changes first @string.Join(", ", task.Prerequisites)</p> }
+    <div class="detail-grid">
+        <article><h3>Original</h3><pre>@diff.Existing</pre></article>
+        <article><h3>Proposed</h3><textarea class="proposal-code" readonly rows="8" aria-label="Proposed code">@diff.Proposed</textarea></article>
+    </div>
+    <details><summary>Unified diff</summary><pre>@patch</pre></details>
+    @if (actual is not null)
+    {
+        <h3>Actual implementation</h3>
+        <p>@actual.Match · Snapshot @actual.Implementation.Snapshot · Fingerprint @actual.Implementation.Fingerprint</p>
+        <pre>@actual.Implementation.ActualCode</pre>
+        @if (actual.Comparison is { } actualDiff)
+        {
+            <details><summary>Proposed versus actual changes</summary>
+                <pre>@string.Join(Environment.NewLine, actualDiff.RemovedLines.Select(x => "- " + x).Concat(actualDiff.AddedLines.Select(x => "+ " + x)))</pre>
+            </details>
+        }
+    }
+</section>
+@if (Model.CanReview)
+{
+    <section class="panel pad">
+        <h2>Review this change</h2>
+        <form method="post" asp-action="Decision" asp-route-run="@task.RunId" class="developer-form">
+            <input name="target" value="Change" type="hidden">
+            <input name="targetId" value="@task.ChangeId" type="hidden">
+            <input name="revision" value="@task.Revision" type="hidden">
+            <label>Comment <textarea name="comment" maxlength="1800"></textarea></label>
+            <label>Confirmed priority <select name="priority"><option value="">Use suggested priority</option>
+                @foreach (var priority in Enum.GetValues<WorkPriority>()) { <option selected="@(task.ConfirmedPriority == priority)">@priority</option> }
+            </select></label>
+            <label>Implementation order <input type="number" min="0" max="999" name="order" value="@task.Order"></label>
+            <label>Assigned developer <input name="developer" value="@task.Developer"></label>
+            <label>Due date <input type="date" name="due" value="@task.Due?.ToString("yyyy-MM-dd")"></label>
+            <label>Decision <select name="action">
+                <option value="Comment">Add comment</option><option value="Prioritize">Save priority and assignment</option>
+                @if (task.Status is WorkStatus.PendingReview or WorkStatus.Reopened)
+                {
+                    @if (!task.Stale) { <option value="Approve">Approve</option> }
+                    <option value="Reject">Reject</option><option value="Clarify">Require clarification</option>
+                    <option value="Investigate">Require further investigation</option><option value="Revise">Request revision</option>
+                    <option value="Duplicate">Mark duplicate</option>
+                }
+                @if (task.Status is WorkStatus.PendingReview or WorkStatus.Reopened or WorkStatus.AwaitingImplementation)
+                { <option value="Defer">Defer</option><option value="Cancel">Cancel</option><option value="Supersede">Supersede</option> }
+                @if (task.Status == WorkStatus.Validated) { <option value="Close">Close</option> }
+                @if (task.Status is WorkStatus.Closed or WorkStatus.Rejected or WorkStatus.Deferred or WorkStatus.Cancelled or
+                    WorkStatus.Clarification or WorkStatus.FurtherInvestigation or WorkStatus.Revision or WorkStatus.ValidationFailed)
+                { <option value="Reopen">Reopen</option> }
+            </select></label>
+            <button>Record decision</button>
+        </form>
+    </section>
+    @if (task.Status is WorkStatus.AwaitingImplementation or WorkStatus.ValidationFailed or WorkStatus.ValidationInconclusive or WorkStatus.Reopened ||
+         task.Status == WorkStatus.Outdated && item.History.Any(x => x.Decision == "Approve"))
+    {
+        <section class="panel pad">
+            <h2>Record manual implementation</h2>
+            <form method="post" asp-action="Implement" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId" class="developer-form">
+                <input type="hidden" name="revision" value="@task.Revision">
+                <label>Implementation time with timezone <input name="implementedAt" required placeholder="2026-12-06T08:30:00+01:00"></label>
+                <label>Environment <input name="environment" value="@task.Environment" required></label>
+                <label>Implementation description <textarea name="description" required></textarea></label>
+                <label>Actual code <textarea name="actualCode"></textarea></label>
+                <label>Authorized source reference <input name="sourceReference"></label>
+                <label>Captured snapshot ID <input name="snapshot"></label>
+                <label>Git commit or SVN revision <input name="sourceRevision"></label>
+                <label>Report version <input name="reportVersion"></label>
+                <label>Database object version <input name="objectVersion"></label>
+                <label>Notes <textarea name="notes"></textarea></label>
+                <label>Deviations <textarea name="deviations"></textarea></label>
+                <button>Record implementation</button>
+            </form>
+        </section>
+    }
+}
+<section class="panel pad">
+    <h2>Validation Center</h2>
+    <table><thead><tr><th>Scenario</th><th>Expected</th><th>Latest result</th></tr></thead><tbody>
+    @foreach (var check in item.Plan)
+    {
+        var observed = item.Results.FirstOrDefault(x => x.CheckId == check.Id);
+        <tr><td>@check.Description <small>@check.Id</small></td><td>@check.Expected</td>
+            <td>@(observed?.State.ToString() ?? "Not executed") @observed?.Origin @observed?.Actual</td></tr>
+    }
+    </tbody></table>
+    @if (Model.CanReview && task.Status is WorkStatus.AwaitingValidation or WorkStatus.ValidationFailed or WorkStatus.ValidationInconclusive or WorkStatus.Validated)
+    {
+        <form method="post" asp-action="Validation" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId" enctype="multipart/form-data" class="developer-form">
+            <input type="hidden" name="revision" value="@task.Revision">
+            <label>Scenario <select name="check">@foreach (var check in item.Plan) { <option value="@check.Id">@check.Description</option> }</select></label>
+            <label>Observed result <textarea name="actual"></textarea></label>
+            <label>Outcome <select name="state">@foreach (var state in Enum.GetValues<ValidationState>()) { <option>@state</option> }</select></label>
+            <label>Evidence reference <input name="evidence" placeholder="Authorized screenshot, export or test log reference"></label>
+            <label>Limitations <textarea name="limitation"></textarea></label>
+            <label>Expected JSON rows <textarea name="expectedTable"></textarea></label>
+            <label>Actual JSON rows <textarea name="actualTable"></textarea></label>
+            <label>Or expected file <input type="file" name="expectedFile" accept=".json"></label>
+            <label>Or actual file <input type="file" name="actualFile" accept=".json"></label>
+            <label>Business keys <input name="keys" placeholder="Department,Month"></label>
+            <label>Column mappings <input name="columns" placeholder="ExpectedAmount=ActualAmount"></label>
+            <button>Record validation</button>
+        </form>
+        @if (Model.CanExecuteSql && item.Plan.Any(x => x.Method is ValueKind.Number or ValueKind.Money or ValueKind.Count))
+        {
+            <details><summary>Approved SQL Server aggregate</summary>
+                <form method="post" asp-action="SqlValidation" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId" class="developer-form">
+                    <input type="hidden" name="revision" value="@task.Revision">
+                    <label>Scenario <select name="check">@foreach (var check in item.Plan.Where(x => x.Method != ValueKind.Text)) { <option value="@check.Id">@check.Description</option> }</select></label>
+                    <label>Authorized test source ID <input name="source" required></label>
+                    <label>Configured operation ID <input name="operation" required></label>
+                    <label>From <input type="date" name="from"></label><label>Through <input type="date" name="to"></label>
+                    <button>Run approved aggregate and record result</button>
+                </form>
+            </details>
+        }
+    }
+    @if (Model.CanReview && task.Status is WorkStatus.AwaitingImplementation or WorkStatus.AwaitingValidation or WorkStatus.ValidationFailed or WorkStatus.ValidationInconclusive)
+    {
+        <details><summary>Add validation scenario</summary>
+        <form method="post" asp-action="Check" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId" class="developer-form">
+            <input type="hidden" name="revision" value="@task.Revision">
+            <label>Description <input name="description" required></label><label>Expected result <input name="expected" required></label>
+            <label>Comparison <select name="method">@foreach (var kind in Enum.GetValues<ValueKind>()) { <option>@kind</option> }</select></label>
+            <label>Tolerance <input type="number" step="any" min="0" name="tolerance" value="0"></label>
+            <label>Preconditions <input name="preconditions"></label><label>Parameters <input name="parameters"></label>
+            <label>Filters <input name="filters"></label><label>Slicers <input name="slicers"></label><label>Test dataset <input name="dataset"></label>
+            <label>Environment <input name="environment" value="@task.Environment"></label><label>Report version <input name="reportVersion"></label>
+            <button>Add scenario</button>
+        </form>
+        </details>
+        <details><summary>Reuse a regression scenario</summary>
+            <form method="post" asp-action="CopyCheck" asp-route-run="@task.RunId" asp-route-change="@task.ChangeId" class="developer-form">
+                <input type="hidden" name="revision" value="@task.Revision">
+                <label>Saved scenario <select name="definition"><option value="">Select scenario</option>
+                    @foreach (var regression in Model.Regression) { <option value="@regression.Id">@regression.Check.Description</option> }
+                </select></label>
+                <label>Or prior investigation ID <input name="predecessor"></label><label>Prior change ID <input name="predecessorChange"></label>
+                <label>Prior scenario ID <input name="check"></label><button>Copy scenario</button>
+            </form>
+            <form method="post" asp-action="Regression" class="developer-form">
+                <input type="hidden" name="report" value="@task.ReportId"><input type="hidden" name="run" value="@task.RunId">
+                <input type="hidden" name="change" value="@task.ChangeId">
+                <label>Regression scenario <input name="description" required></label><label>Expected result <input name="expected" required></label>
+                <label>Component ID <input name="component"></label>
+                <label>Comparison <select name="method">@foreach (var kind in Enum.GetValues<ValueKind>()) { <option>@kind</option> }</select></label>
+                <label>Tolerance <input type="number" name="tolerance" min="0" step="any" value="0"></label><button>Save to regression library</button>
+            </form>
+        </details>
+    }
+</section>
+<section class="panel pad"><h2>History</h2>
+    @foreach (var entry in item.History) { <p>@entry.At.ToString("u") · @entry.Decision · @entry.Actor · @entry.Comment</p> }
+    @foreach (var implementation in item.Implementations) { <p>@implementation.Implementation.ImplementedAt.ToString("u") · @implementation.Implementation.Environment · @implementation.Implementation.Description · @implementation.Implementation.Deviations</p> }
+    @foreach (var result in item.Results)
+    {
+        <p>@result.CheckId · @result.State · @result.Origin · @result.Actual · @result.Evidence</p>
+        @if (result.Comparison is { } comparison)
+        { <p>@comparison.Matching matching · @comparison.Changed changed · @comparison.Missing missing · @comparison.Additional additional · @comparison.Duplicate duplicates · @comparison.Incompatible incompatible</p> }
+    }
+</section>

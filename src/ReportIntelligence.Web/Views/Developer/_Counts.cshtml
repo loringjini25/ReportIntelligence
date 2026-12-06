@@ -1,0 +1,10 @@
+@model ReportIntelligence.Core.DeveloperSummary
+<section class="panel pad">
+    <h2>Developer summary</h2>
+    <p>@Model.From.ToString("yyyy-MM-dd") through @Model.Through.ToString("yyyy-MM-dd") · @Model.TimeZone</p>
+    @if (Model.Limited) { <p role="status">The workspace reached its scan limit. Narrow the filters for more focused results.</p> }
+    <dl class="developer-metrics">
+        @foreach (var item in Model.Counts) { <div><dt>@item.Key</dt><dd>@item.Value</dd></div> }
+    </dl>
+    <p><a href="/developer/summaries">Daily summaries</a> · <a href="/developer/summaries?weekly=true">Weekly summaries</a></p>
+</section>

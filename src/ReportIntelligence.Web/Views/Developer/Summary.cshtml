@@ -1,0 +1,46 @@
+@model DeveloperSummaryPage
+@{
+    ViewData["Title"] = Model.Weekly ? "Weekly Developer Summary" : "Daily Developer Summary";
+}
+<header class="intro"><h1>@ViewData["Title"]</h1></header>
+<section class="panel pad">
+    <form method="get" class="developer-form">
+        <label>From <input type="date" name="from" value="@Model.Summary.From.ToString("yyyy-MM-dd")"></label>
+        <label>Through <input type="date" name="to" value="@Model.Summary.Through.ToString("yyyy-MM-dd")"></label>
+        <label>Reporting timezone <input name="zone" value="@Model.Summary.TimeZone" required></label>
+        <label><input type="checkbox" value="true" name="weekly" checked="@Model.Weekly"> Weekly</label>
+        <button>Generate summary</button>
+    </form>
+</section>
+<partial name="_Counts" model="Model.Summary" />
+<section class="panel pad">
+    <h2>High-priority work</h2>
+    <ol>@foreach (var item in Model.Summary.HighPriority)
+        { <li><a asp-action="Change" asp-route-run="@item.RunId" asp-route-change="@item.ChangeId">@item.RequestId · @item.Component</a> · @item.Status</li> }</ol>
+    <div class="detail-grid">
+        <article><h3>Reports by request count</h3><ul>@foreach (var item in Model.Summary.Reports) { <li>@item.Key · @item.Value</li> }</ul></article>
+        <article><h3>Recurring categories</h3><ul>@foreach (var item in Model.Summary.Categories) { <li>@item.Key · @item.Value</li> }</ul></article>
+        <article><h3>Affected database objects</h3><ul>@foreach (var item in Model.Summary.Objects) { <li>@item.Key · @item.Value</li> }</ul></article>
+    </div>
+    <a asp-action="Exports">Export daily or weekly summary</a>
+</section>
+<section class="panel pad">
+    <h2>Scheduled summaries</h2>
+    @foreach (var weekly in new[] { false, true })
+    {
+        var schedule = Model.Schedules.FirstOrDefault(x => x.Weekly == weekly);
+        <form method="post" asp-action="Schedule" class="developer-form">
+            <input type="hidden" name="weekly" value="@weekly.ToString().ToLowerInvariant()">
+            <label><input type="checkbox" name="enabled" checked="@(schedule?.Enabled == true)" value="true"> Enable @(weekly ? "Monday summary" : "daily summary")</label>
+            <label>Local time <input type="time" name="time" value="@(schedule?.Time.ToString("HH:mm") ?? "08:30")" required></label>
+            <label>Time zone <input name="zone" value="@(schedule?.Zone ?? "Europe/Tirane")" required></label>
+            <button>Save schedule</button>
+        </form>
+        @if (schedule?.Next is { } next) { <p>Next run @next.ToString("u")</p> }
+    }
+    <h3>Saved summaries</h3>
+    @foreach (var item in Model.History)
+    {
+        <details><summary>@(item.Weekly ? "Weekly" : "Daily") · @item.Generated.ToString("u")</summary><partial name="_Counts" model="item.Summary" /></details>
+    }
+</section>

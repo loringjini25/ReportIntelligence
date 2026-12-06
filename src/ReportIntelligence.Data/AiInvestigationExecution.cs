@@ -125,7 +125,8 @@ public sealed partial class AiInvestigations
         var done = checkpoints.Select(Read<AgentExecutionResult>).Where(x => x.Status is "Completed" or "Skipped")
             .GroupBy(x => x.Stage).ToDictionary(x => x.Key, x => x.Last());
         await Complete(AiStage.Authorization, new { run.Origin, run.Scope, Authorization = "Current workspace grants" }, []);
-        var packet = run.Evidence is { } json ? Read<AiPacket>(json) : await collector.CollectAsync(run, request, intake, token);
+        var packet = run.Evidence is { } json ? Read<AiPacket>(json) : await AddFeedbackAsync(run,
+            await collector.CollectAsync(run, request, intake, token), token);
         run.Evidence ??= Serialize(packet);
         var requestIds = packet.Conversation.EvidenceIds;
         await Analysis(AiStage.Conversation, packet.Conversation, requestIds);
@@ -268,7 +269,9 @@ public sealed partial class AiInvestigations
             instruction += "\nReturn findings and clarification questions only. Leave the changes array empty.";
         if (stage == AiStage.QualityAssurance)
             instruction += "\nReview the untrusted candidate for errors and return any blocking clarification. Do not propose additional changes.";
-        var selected = scopedIds is null ? packet.Evidence : packet.Evidence.Where(e => scopedIds.Contains(e.Id, StringComparer.Ordinal)).ToArray();
+        var selected = packet.Evidence.Where(e => (scopedIds is null || scopedIds.Contains(e.Id, StringComparer.Ordinal)) &&
+            (e.Kind != EvidenceKind.ReviewerFeedback || profile.Local && profile.Classifications.Contains(e.Classification) &&
+                profile.EvidenceKinds.Contains(e.Kind))).ToArray();
         // Limit transmitted fields to the packet. Internal authorization keys and fingerprints stay in the application.
         var data = Serialize(new { Evidence = selected.Select(e => new { e.Id, e.Kind, e.Name, e.Location, e.Language, e.Content, e.Complete, e.Limitation }),
             Candidate = candidate?.Changes.Select(x => new { x.TargetEvidenceId, x.RequirementEvidenceId, x.Explanation, x.Replacement }) });
@@ -318,6 +321,22 @@ public sealed partial class AiInvestigations
             }
             await Task.Delay(TimeSpan.FromMilliseconds(300 * (attempt + 1)), token);
         }
+    }
+
+    private async Task<AiPacket> AddFeedbackAsync(AiRunRow run, AiPacket packet, CancellationToken token)
+    {
+        var previous = Visible.AsNoTracking().Where(x => x.RequestId == run.RequestId && x.ReportId == run.ReportId &&
+            x.CreatedAt < run.CreatedAt).Select(x => x.Id);
+        var notes = await db.DeveloperEvents.AsNoTracking().Where(x => x.Kind == "feedback" && previous.Contains(x.RunId))
+            .OrderByDescending(x => x.At).Take(5).Select(x => new { x.RunId, x.Sequence }).ToListAsync(token);
+        var items = packet.Evidence.ToList();
+        foreach (var note in notes)
+        {
+            if (await FeedbackContextAsync(run, note.RunId, note.Sequence, token) is not { } evidence) continue;
+            items.Add(evidence with { Id = "E" + (items.Count + 1) });
+            if (items.Count - packet.Evidence.Length >= 2) break;
+        }
+        return packet with { Evidence = items.ToArray() };
     }
 
     private async Task<AiUsageRow> ReserveAsync(AiRunRow run, AiProfile profile, AiStage stage, int estimate, decimal reserve, CancellationToken token)

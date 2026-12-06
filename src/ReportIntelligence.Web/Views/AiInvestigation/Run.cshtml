@@ -33,6 +33,7 @@
 </section>
 @if (Model.Result.Recommendation is { } rec)
 {
+    <p><a href="/developer/review/@run.Id">Open Approval Center</a> · <a href="/developer/exports?run=@run.Id">Export investigation</a></p>
     <section class="panel pad">
         <h2>Findings</h2>
         <p>@rec.Summary</p>
@@ -53,6 +54,7 @@
             var diff = CodeComparison.From(item);
             <article>
                 <h3>@item.Id · @item.Component</h3>
+                <p><a href="/developer/change/@run.Id/@item.Id">Review change, implementation and validation</a></p>
                 <p>@item.Explanation</p>
                 <p>@item.ReportId · @item.Format · @item.Environment · @item.Source · @item.Language · Snapshot @item.Snapshot · @item.Fingerprint</p>
                 <p>Evidence @item.TargetEvidenceId · Finding @item.FindingId · Requirement @item.RequirementEvidenceId · Dependencies @string.Join(", ", item.DependencyEvidenceIds)</p>

@@ -9,5 +9,5 @@
 | 4. Reporting | Implemented sources, actual PBIP/TMDL/PBIR and RDL parsing, PBIX import/TOM boundary, snapshots/comparison, Teams component evidence, Explorer and 23 MCP tools; network providers mock-tested. Live Desktop/cloud/report-server and SQL staging acceptance outstanding; see documentation/reporting.md |
 | 5. Dependencies | SQL Server and Oracle catalog adapters, approved Git/GitHub/SVN/directory inspection, immutable technical snapshots, Teams evidence and reverse impact. Browser-only SQL Server test aggregates require separate authorization. Live monitored integration acceptance remains open. |
 | 6. AI | Implemented provider routing, durable investigation stages, structured citations and code reviews, business rule versions, budgets and prompt isolation. Live model and workspace SQL Server acceptance remain open. |
-| 7. Review | Stale proposal detection, source-level access controls, business rules, reviewer history, developer summaries and exports |
+| 7. Review | Individual approvals, manual implementation, comparison and validation history, effective rule periods, knowledge imports, summaries, private exports and MCP reads. See the live acceptance matrix for staging and provider work. |
 | 8. Release | Authorized live acceptance tests, reliability and security review, deployment guides and manual release |

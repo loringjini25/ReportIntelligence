@@ -58,6 +58,9 @@ public sealed partial class TechnicalWorkflowTests
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
         Assert.True(ReadOnlyToolNames.All.SetEquals(tools.Select(x => x.Name)));
+        var summary = await client.CallToolAsync("get_daily_summary", new Dictionary<string, object?> { ["timeZone"] = "UTC" }, cancellationToken: timeout.Token);
+        Assert.NotEqual(true, summary.IsError);
+        Assert.Contains("Awaiting manual implementation", summary.StructuredContent!.Value.GetRawText());
         Assert.DoesNotContain(tools, x => x.Name.Contains("execute", StringComparison.OrdinalIgnoreCase)
             || x.Name.Contains("run_approved_validation", StringComparison.Ordinal));
         var result = await client.CallToolAsync("get_database_object_definition", new Dictionary<string, object?>

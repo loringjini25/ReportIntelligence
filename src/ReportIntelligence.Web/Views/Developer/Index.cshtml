@@ -1,0 +1,73 @@
+@model DeveloperPage
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "Developer Workspace";
+    var filter = Model.Filter;
+}
+<header class="intro"><div><h1>Developer Workspace</h1><p>Review requests and prioritize manual implementation and validation.</p></div></header>
+<partial name="_Counts" model="Model.Overview.Summary" />
+<section class="panel pad">
+    <h2>Filters</h2>
+    <form method="get" class="developer-form">
+        <label>From <input type="date" name="from" value="@filter.From?.ToString("yyyy-MM-dd")"></label>
+        <label>Through <input type="date" name="to" value="@filter.To?.ToString("yyyy-MM-dd")"></label>
+        <label>Time zone <input name="zone" value="@(Model.Zone ?? "Europe/Tirane")"></label>
+        <label>Request priority <input type="number" min="1" max="5" name="priority" value="@filter.Priority"></label>
+        <label>Report <input name="report" value="@filter.Report"></label>
+        <label>Format <select name="format"><option value="">All</option>
+            @foreach (var format in Enum.GetValues<ReportFormat>()) { <option selected="@(filter.Format == format)">@format</option> }
+        </select></label>
+        <label>Business area <input name="businessArea" value="@filter.BusinessArea"></label>
+        <label>Environment <input name="environment" value="@filter.Environment"></label>
+        <label>Conversation ID <input name="conversation" value="@filter.Conversation"></label>
+        <label>Requester <input name="requester" value="@filter.Requester"></label>
+        <label>Developer <input name="developer" value="@filter.Developer"></label>
+        <label>Investigation <select name="investigation"><option value="">All</option>
+            @foreach (var status in Enum.GetValues<AiRunState>()) { <option selected="@(filter.Investigation == status)">@status</option> }
+        </select></label>
+        <label>Review or implementation <select name="status"><option value="">All</option>
+            @foreach (var status in Enum.GetValues<WorkStatus>()) { <option selected="@(filter.Status == status)">@status</option> }
+        </select></label>
+        <label>Validation <select name="validation"><option value="">All</option>
+            @foreach (var status in Enum.GetValues<ValidationState>()) { <option selected="@(filter.Validation == status)">@status</option> }
+        </select></label>
+        <label>Group by <select name="group"><option value="">Work order</option>
+            @foreach (var group in new[] { "report", "request", "developer", "priority", "component" }) { <option selected="@(filter.Group == group)">@group</option> }
+        </select></label>
+        <button>Apply filters</button>
+    </form>
+</section>
+<section class="panel pad">
+    <h2>Development checklist</h2>
+    @if (Model.Overview.Tasks.Items.Count == 0) { <p>No proposed changes match the filters.</p> }
+    <div class="table-wrap">
+        <table><thead><tr><th>Request</th><th>Change</th><th>Report</th><th>Priority</th><th>Order</th><th>Developer</th><th>Status</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Overview.Tasks.Items)
+        {
+            <tr><td><a href="/requests/@item.RequestId">@item.RequestId</a></td>
+                <td><a asp-action="Change" asp-route-run="@item.RunId" asp-route-change="@item.ChangeId">@item.Component</a><br><small>@item.ChangeId · @item.Language</small></td>
+                <td>@item.Report · @item.Format · @item.Environment</td><td>@(item.ConfirmedPriority ?? item.SuggestedPriority) · @(item.ConfirmedPriority.HasValue ? "Confirmed" : "Suggested")</td>
+                <td>@item.Order</td><td>@item.Developer @item.Due</td><td>@item.Status @if (item.Stale) { <span>· Outdated evidence</span> }</td></tr>
+        }
+        </tbody></table>
+    </div>
+    <p><a asp-action="Exports">Export checklist</a></p>
+</section>
+<section class="panel pad">
+    <h2>Requests</h2>
+    @if (Model.Overview.Requests.Items.Count == 0) { <p>No requests match the filters.</p> }
+    <div class="table-wrap"><table><thead><tr><th>Request</th><th>Report</th><th>Status</th><th>Reported</th></tr></thead><tbody>
+    @foreach (var item in Model.Overview.Requests.Items)
+    {
+        <tr><td><a href="@(item.Conversation.HasValue ? $"/teams/request/{item.Id}" : $"/requests/{item.Id}")">@item.Title</a></td>
+            <td>@item.Report · @item.Format</td><td>@item.State</td><td>@item.Reported?.ToString("u")</td></tr>
+    }
+    </tbody></table></div>
+    @if ((Model.Overview.Tasks.NextOffset ?? Model.Overview.Requests.NextOffset) is { } next)
+    {
+        var args = Context.Request.Query.Where(x => x.Key != "offset").ToDictionary(x => x.Key, x => x.Value.ToString());
+        args["offset"] = next.ToString();
+        <p><a asp-action="Index" asp-all-route-data="args">Next page</a></p>
+    }
+</section>

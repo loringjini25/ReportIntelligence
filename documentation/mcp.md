@@ -1,6 +1,10 @@
 # Connect to ReportIntelligence MCP
 
-All 46 tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results. All 37 Phase 5 tools are preserved.
+All 59 tools are read-only. Both local transports use the same authenticated loopback ASP.NET Core endpoint and return the same bounded structured results. All 46 Phase 6 tools are preserved.
+
+## Developer Workspace
+
+Use `get_developer_task_list` to filter pending review, manual implementation, validation, or stale work. `get_daily_summary` and `get_weekly_summary` use authorized application records and the specified timezone. `get_review_history`, `get_investigation_feedback`, `get_implementation_history`, `get_validation_plan`, `get_validation_results`, and `get_regression_tests` read the saved workflow. `get_business_rule_versions`, `compare_business_rule_versions`, `search_knowledge_documents` and `get_knowledge_document_evidence` read authorized knowledge. Use existing AI tools for the pinned proposals and code comparisons. Browser review and export actions are separate. [Daily developer guide](developer-workspace.md)
 
 ## Saved AI investigations
 
@@ -68,7 +72,7 @@ Register, discover and inspect the [synthetic sources](reporting.md) from the br
 
 Example: `search_reports` → choose UnitMetrics ID and `current.id` → `get_report_components` with `kind=Measure` → `get_report_source_evidence` for Occupancy %. Repeat with UnitTotals `kind=Query` or `kind=Expression`. Inspect two fixture versions, then call `get_report_versions` and `compare_report_versions`. Every non-demo resource requires tenant/source/report/snapshot/component grants. Both sides must be authorized first; unavailable content is not reported deleted.
 
-Reinstall the 0.6.0 bridge/plugin to match the host's 46-tool allowlist. The legacy `get_report_definition` remains a bounded 24-item summary; use snapshot tools for detail. No write, deploy, refresh, render or unrestricted query tool exists.
+Reinstall the 0.7.0 bridge/plugin to match the host's 59-tool allowlist. The legacy `get_report_definition` remains a bounded 24-item summary; use snapshot tools for detail. No write, deploy, refresh, render or unrestricted query tool exists.
 
 ## ChatGPT Plus and desktop eligibility
 
@@ -123,7 +127,7 @@ The portable [plugin manifest](../plugins/report-intelligence/plugin.json) and [
 ## Connect another compatible client
 
 - **HTTP:** Set Streamable HTTP, the URL `http://127.0.0.1:5074/mcp`, and `Authorization: Bearer <local demo token>` using the client's secret field. For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter the URL and bearer header, connect, and use **Tools** to list and call the read tools. Open the Inspector URL from its own terminal and keep its proxy on loopback. [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)
-- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the 46 named read tools even if the upstream advertises others. Publish and reinstall the updated launcher before connecting it to the Phase 6 host.
+- **STDIO:** Set command `dotnet` with the absolute path to `ReportIntelligence.McpStdio.dll`. On Windows, the same-user credential file is supported. On other systems, pass `Workspace__DemoToken` in the launcher process environment and append `--environment-token` to enforce that credential source. Override `REPORTINTELLIGENCE_MCP_PORT` only if the demo listens on a different loopback port. The bridge accepts only the 59 named read tools even if the upstream advertises others. Publish and reinstall the updated launcher before connecting it to the Phase 7 host.
 
 The demo token also authorizes the read-only API at `/api/v1` and OpenAPI at `/openapi/v1.json`. Use `nextOffset` to continue a tool page. Page sizes are capped at 20. Audit records record the tool name, actor, and request trace.
 

@@ -15,10 +15,11 @@
     {
         <article>
             <h2>@item.Title</h2>
-            <p>@item.ReportId · Version @item.Version · @(item.Approved ? "Approved" : "Draft") · @item.Starts — @item.Ends</p>
+            <p>@item.ReportId · Version @item.Version · @item.State · @item.Area · @item.Category · @item.Starts — @item.Ends</p>
             <p>@item.Description</p>
             <pre>@item.Calculation</pre>
             <p>@item.Source · @item.Owner · @item.Classification</p>
+            <p><a href="/developer/rules/@item.Series">Compare rule versions</a></p>
             @if (Model.CanAdmin) { <a asp-action="BusinessRules" asp-route-edit="@item.Id" asp-route-report="@Model.Report" asp-route-search="@Model.Search">Create a revision</a> }
         </article>
     }
@@ -44,7 +45,11 @@
                 @foreach (var level in Enum.GetValues<DataClassification>().Reverse())
                 { <option selected="@(level == (edit?.Classification ?? DataClassification.Restricted))">@level</option> }
             </select></label>
-            <label><input type="checkbox" value="true" name="approved"> Record as approved</label>
+            <label>Business area <input name="area" value="@edit?.Area" maxlength="100"></label>
+            <label>Category <input name="category" value="@edit?.Category" maxlength="100"></label>
+            <label>Status <select name="state">
+                @foreach (var lifecycle in Enum.GetValues<RuleLifecycle>()) { <option>@lifecycle</option> }
+            </select></label>
             <button type="submit">Save rule version</button>
         </form>
     </section>

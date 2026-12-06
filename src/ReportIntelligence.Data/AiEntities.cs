@@ -12,6 +12,7 @@ internal sealed class AiRunRow
     public required string ReportId { get; init; }
     public int RequestVersion { get; init; }
     public int? TeamsVersion { get; init; }
+    public DateOnly? ReportingDate { get; init; }
     public int Version { get; init; }
     public int Revision { get; set; }
     public int Priority { get; init; }
@@ -90,8 +91,15 @@ internal sealed class AiRuleRow
     public required string Owner { get; init; }
     public required string Source { get; init; }
     public DataClassification Classification { get; init; }
+    public RuleLifecycle? GovernanceState { get; init; }
+    public string? Area { get; init; }
+    public string? Category { get; init; }
+    public DateTimeOffset? Created { get; init; }
     public BusinessRuleInfo Info() => new(Id, Series, Version, ReportId, ComponentId, TechnicalObjectId, Title, Description,
-        Calculation, Starts, Ends, Approved, Owner, Source, Classification);
+        Calculation, Starts, Ends, Approved, Owner, Source, Classification)
+        { State = GovernanceState ?? (Approved ? RuleLifecycle.Approved : RuleLifecycle.Draft), Area = Area, Category = Category,
+            Created = Created, Reviewed = GovernanceState is RuleLifecycle.Approved or RuleLifecycle.Retired or RuleLifecycle.Rejected or
+                RuleLifecycle.Superseded ? Created : null };
 }
 
 public sealed partial class WorkspaceDb

@@ -28,6 +28,9 @@ builder.Services.AddSingleton<ReportIntelligence.AI.IAiProvider, ReportIntellige
 builder.Services.AddSingleton<ReportIntelligence.AI.IAiProvider, ReportIntelligence.AI.HttpAiProvider>();
 builder.Services.AddScoped<AiWorkerIdentity>();
 builder.Services.AddScoped<AiInvestigations>();
+builder.Services.AddScoped<DeveloperWorkspace>();
+builder.Services.AddScoped<IDeveloperRead>(sp => sp.GetRequiredService<DeveloperWorkspace>());
+builder.Services.AddHostedService<DeveloperMaintenance>();
 builder.Services.AddScoped<IAiInvestigationRead>(sp => sp.GetRequiredService<AiInvestigations>());
 builder.Services.AddHostedService<AiInvestigationWorker>();
 if (mode.Synthetic && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))

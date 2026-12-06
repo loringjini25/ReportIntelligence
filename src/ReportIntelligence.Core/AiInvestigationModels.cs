@@ -13,7 +13,9 @@ public enum AiStage { Authorization, Conversation, Business, ReportIdentificatio
 [JsonConverter(typeof(JsonStringEnumConverter<AiRunState>))]
 public enum AiRunState { Queued, Running, NeedsClarification, Incomplete, Failed, Cancelled, PendingReview, Approved, Rejected, RevisionRequested, Outdated }
 [JsonConverter(typeof(JsonStringEnumConverter<EvidenceKind>))]
-public enum EvidenceKind { Request, TeamsMessage, Report, ReportComponent, DatabaseObject, RepositoryFile, Dependency, Impact, BusinessRule, ReportComparison }
+public enum EvidenceKind { Request, TeamsMessage, Report, ReportComponent, DatabaseObject, RepositoryFile, Dependency, Impact, BusinessRule, ReportComparison, ReviewerFeedback }
+[JsonConverter(typeof(JsonStringEnumConverter<RuleLifecycle>))]
+public enum RuleLifecycle { Draft, Proposed, PendingApproval, Approved, Superseded, Retired, Rejected }
 [JsonConverter(typeof(JsonStringEnumConverter<FindingStatus>))]
 public enum FindingStatus { ConfirmedSourceObservation, SupportedStaticFinding, InferredRootCause, PotentialIssue, RequiresClarification, InsufficientEvidence, UnsupportedCapability, NotTested }
 public sealed record AiEvidence(string Id, EvidenceKind Kind, string ResourceId, string Snapshot, string Location,
@@ -71,5 +73,12 @@ public sealed record AiProviderStatus(string Id, string Name, AiProviderKind Kin
     int InputLimit, int OutputLimit, string? CostCurrency);
 public sealed record BusinessRuleInfo(Guid Id, Guid Series, int Version, string ReportId, string? ComponentId, string? TechnicalObjectId,
     string Title, string Description, string Calculation, DateOnly? Starts, DateOnly? Ends, bool Approved, string Owner,
-    string Source, DataClassification Classification);
+    string Source, DataClassification Classification)
+{
+    public RuleLifecycle State { get; init; }
+    public string? Area { get; init; }
+    public string? Category { get; init; }
+    public DateTimeOffset? Created { get; init; }
+    public DateTimeOffset? Reviewed { get; init; }
+}
 public sealed record AiRunResults(AiRunInfo Run, InvestigationSummary? Recommendation);

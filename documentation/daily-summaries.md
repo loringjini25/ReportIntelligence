@@ -1,0 +1,5 @@
+# Daily and weekly summaries
+
+Open **Developer → Daily summaries**. Choose an inclusive reporting period and timezone. On-demand daily summaries default to the current day. Weekly summaries default to the current Monday-through-Sunday period. Period clocks for intake, investigation, manual implementation, validation and closure come from their own saved records. Current queue counts reflect current authorized work. High-priority tasks use confirmed priority when available.
+
+For saved digests, enable a per-user daily or Monday schedule under **Scheduled summaries**. The suggested time is 08:30 in Europe/Tirane. The worker stores the previous complete day or week in the application database. Schedule claims use a lease and conditional commit. A missed lease is retried after expiry. Disable the schedule to cancel future runs. History requires current access to all contributing resources. The worker sends no external notifications. Set `Developer:PollSeconds` to adjust polling or zero to disable maintenance in a test host.

@@ -12,7 +12,7 @@ public enum AiAction { Cancel, Resume, Approve, Reject, RequestRevision }
 
 public sealed record BusinessRuleDraft(Guid? Series, int PreviousVersion, string ReportId, string? ComponentId, string? TechnicalObjectId,
     string Title, string Description, string Calculation, DateOnly? Starts, DateOnly? Ends, bool Approved, string Source,
-    DataClassification Classification);
+    DataClassification Classification, RuleLifecycle? State = null, string? Area = null, string? Category = null);
 
 public sealed partial class AiInvestigations : IAiInvestigationRead
 {
@@ -55,7 +55,7 @@ public sealed partial class AiInvestigations : IAiInvestigationRead
     private static bool ValidId(string? value) => value is { Length: > 0 and <= 64 } &&
         value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
-    private IQueryable<AiRunRow> Visible
+    internal IQueryable<AiRunRow> Visible
     {
         get
         {
@@ -131,21 +131,20 @@ public sealed partial class AiInvestigations : IAiInvestigationRead
             var term = search[..Math.Min(search.Length, 100)];
             query = query.Where(x => x.Title.Contains(term));
         }
-        offset = Math.Clamp(offset, 0, ReadWorkspace.MaxOffset);
         var rows = await query.OrderBy(x => x.Title).ThenByDescending(x => x.Version).ThenBy(x => x.Id)
-            .Skip(offset).Take(9).ToListAsync(token);
+            .Take(100).ToListAsync(token);
         var result = new List<BusinessRuleInfo>();
-        foreach (var rule in rows.Take(8))
+        foreach (var rule in rows)
             if ((mode.Synthetic || visible.Contains(rule.ReportId)) && await RuleScopeVisible(rule.ReportId, rule.ComponentId, rule.TechnicalObjectId, token))
                 result.Add(rule.Info());
-        return new(result, ReadWorkspace.NextOffset(offset, 8, rows.Count));
+        return Page(result.ToArray(), offset, 8);
     }
 
     public async Task<AiRunInfo?> StartAsync(string requestId, AiScope scope, string? component, string provider,
-        CancellationToken token) => await QueueAsync(requestId, scope, component, provider, "Manual", token);
+        CancellationToken token, DateOnly? reportingDate = null) => await QueueAsync(requestId, scope, component, provider, "Manual", token, reportingDate);
 
     private async Task<AiRunInfo?> QueueAsync(string requestId, AiScope scope, string? component, string provider,
-        string origin, CancellationToken token)
+        string origin, CancellationToken token, DateOnly? reportingDate = null)
     {
         if (component?.Length > 325) return null;
         var selected = component?.Split(',', StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToArray() ?? [];
@@ -171,7 +170,8 @@ public sealed partial class AiInvestigations : IAiInvestigationRead
             Tenant = actor.TenantId, Owner = actor.ObjectId, RequestId = requestId, ReportId = request.Request.ReportId,
             Scope = scope, Selection = scope is AiScope.SelectedComponents or AiScope.EnvironmentComparison ? string.Join(',', selected) : "", Version = version + 1,
             RequestVersion = request.Version, TeamsVersion = intake?.Version, Provider = provider, Origin = origin,
-            Category = intake?.Category.ToString() ?? "Manual", Priority = request.Request.Priority, CreatedAt = DateTimeOffset.UtcNow
+            Category = intake?.Category.ToString() ?? "Manual", Priority = request.Request.Priority, CreatedAt = DateTimeOffset.UtcNow,
+            ReportingDate = reportingDate
         };
         db.AiRuns.Add(row);
         return await SaveAsync(token) ? row.Info() : null;
@@ -234,27 +234,43 @@ public sealed partial class AiInvestigations : IAiInvestigationRead
 
     public async Task<bool> SaveRuleAsync(BusinessRuleDraft draft, CancellationToken token)
     {
+        var state = draft.State ?? (draft.Approved ? RuleLifecycle.Approved : RuleLifecycle.Draft);
         if (Subject is not { } actor || !ValidId(draft.ReportId) || !Enum.IsDefined(draft.Classification) ||
             draft.Title is not { Length: > 0 and <= 140 } || draft.Description is not { Length: > 0 and <= 1800 } ||
             draft.Calculation is not { Length: > 0 and <= 2400 } || draft.Source is not { Length: > 0 and <= 240 } ||
-            draft.Ends < draft.Starts || !await RuleScopeVisible(draft.ReportId, draft.ComponentId, draft.TechnicalObjectId, token)) return false;
+            draft.Ends < draft.Starts || !Enum.IsDefined(state) || draft.Area?.Length > 100 || draft.Category?.Length > 100 ||
+            !await RuleScopeVisible(draft.ReportId, draft.ComponentId, draft.TechnicalObjectId, token)) return false;
+        await using var transaction = db.Database.IsSqlServer() ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token) : null;
         var prior = draft.Series is { } series ? await db.AiRules.Where(x => x.Tenant == actor.TenantId && x.Series == series)
             .OrderByDescending(x => x.Version).FirstOrDefaultAsync(token) : null;
         if (draft.Series.HasValue && (prior is null || prior.ReportId != draft.ReportId || prior.Version != draft.PreviousVersion)) return false;
-        if (new[] { draft.Title, draft.Description, draft.Calculation, draft.Source }.Any(x =>
+        if (state is RuleLifecycle.Retired or RuleLifecycle.Superseded && prior is null) return false;
+        if (new[] { draft.Title, draft.Description, draft.Calculation, draft.Source, draft.Area ?? "", draft.Category ?? "" }.Any(x =>
                 AiProcessingPolicy.ContainsCredential(x) || AiProcessingPolicy.LooksLikeInstruction(x))) return false;
+        if (state == RuleLifecycle.Approved)
+        {
+            var approved = await collector.ApprovedRules(actor.TenantId, draft.ReportId)
+                .Where(x => x.Series == draft.Series || x.Title == draft.Title && x.ComponentId == draft.ComponentId &&
+                    x.TechnicalObjectId == draft.TechnicalObjectId).ToListAsync(token);
+            if (approved.Any(x => (x.Series != draft.Series || x.Starts != draft.Starts || x.Ends != draft.Ends) &&
+                (x.Ends ?? DateOnly.MaxValue) >= (draft.Starts ?? DateOnly.MinValue) &&
+                (draft.Ends ?? DateOnly.MaxValue) >= (x.Starts ?? DateOnly.MinValue))) return false;
+        }
         db.AiRules.Add(new()
         {
             Tenant = actor.TenantId, Series = prior?.Series ?? Guid.NewGuid(), Version = (prior?.Version ?? 0) + 1,
             ReportId = draft.ReportId, ComponentId = draft.ComponentId, TechnicalObjectId = draft.TechnicalObjectId,
             Title = draft.Title, Description = draft.Description, Calculation = draft.Calculation, Starts = draft.Starts,
-            Ends = draft.Ends, Approved = draft.Approved, Owner = actor.ObjectId.ToString("D"), Source = draft.Source,
-            Classification = draft.Classification
+            Ends = draft.Ends, Approved = state == RuleLifecycle.Approved, Owner = actor.ObjectId.ToString("D"), Source = draft.Source,
+            Classification = draft.Classification, Area = draft.Area, Category = draft.Category, GovernanceState = state,
+            Created = DateTimeOffset.UtcNow
         });
-        return await SaveAsync(token);
+        if (!await SaveAsync(token)) return false;
+        if (transaction is not null) await transaction.CommitAsync(token);
+        return true;
     }
 
-    private async Task<bool> RuleScopeVisible(string report, string? component, string? technicalObject, CancellationToken token)
+    internal async Task<bool> RuleScopeVisible(string report, string? component, string? technicalObject, CancellationToken token)
     {
         var graph = await reports.GraphSnapshotAsync(report, null, token);
         return graph is not null && (component is null || graph.Value.Components.Any(x => x.Id == component)) &&
@@ -274,16 +290,57 @@ public sealed partial class AiInvestigations : IAiInvestigationRead
             s.Tenant == tenant && s.Provider == id && !s.Enabled, token) ? profile : null;
     }
 
-    private async Task<EvidenceAvailability> AvailabilityAsync(AiRunRow row, CancellationToken token)
+    internal async Task<EvidenceAvailability> AvailabilityAsync(AiRunRow row, CancellationToken token)
     {
         var request = await requests.FindAsync(row.RequestId, token);
         if (request is null) return EvidenceAvailability.Revoked;
         var intake = await teams.RequestAsync(row.RequestId, token);
         if (row.TeamsVersion.HasValue && intake is null) return EvidenceAvailability.Revoked;
-        if (request.Request.ReportId != row.ReportId) return EvidenceAvailability.Changed;
-        return row.Evidence is { } json ? await collector.AvailabilityAsync(row, Read<AiPacket>(json), request, intake, token)
+        if (!mode.Synthetic && !await grants.CanReadReportAsync(row.ReportId, token)) return EvidenceAvailability.Revoked;
+        var packet = row.Evidence is { } json ? Read<AiPacket>(json) : null;
+        if (packet is not null)
+        {
+            foreach (var reference in packet.Evidence.Where(x => x.Kind == EvidenceKind.ReviewerFeedback))
+            {
+                if (!Guid.TryParse(reference.ParentId, out var priorId) || !int.TryParse(reference.Snapshot, out var sequence) ||
+                    await FeedbackContextAsync(row, priorId, sequence, token) is null) return EvidenceAvailability.Revoked;
+            }
+        }
+        var availability = packet is not null ? await collector.AvailabilityAsync(row, packet, request, intake, token)
             : row.RequestVersion != request.Version || row.TeamsVersion != intake?.Version ? EvidenceAvailability.Changed : EvidenceAvailability.Current;
+        return availability == EvidenceAvailability.Current && request.Request.ReportId != row.ReportId ? EvidenceAvailability.Changed : availability;
     }
+
+    private async Task<AiEvidence?> FeedbackContextAsync(AiRunRow run, Guid priorId, int sequence, CancellationToken token)
+    {
+        var old = await Visible.AsNoTracking().SingleOrDefaultAsync(x => x.Id == priorId && x.ReportId == run.ReportId &&
+            x.RequestId == run.RequestId && x.CreatedAt < run.CreatedAt, token);
+        var entry = await db.DeveloperEvents.AsNoTracking().SingleOrDefaultAsync(x => x.RunId == priorId && x.Sequence == sequence &&
+            x.Kind == "feedback", token);
+        if (old?.Evidence is not { } stored || entry is null) return null;
+        var packet = Read<AiPacket>(stored);
+        var feedback = Read<FeedbackEntry>(entry.Payload);
+        if (!feedback.Note.ApprovedForReuse || await requests.FindAsync(old.RequestId, token) is not { } request ||
+            !mode.Synthetic && !await grants.CanReadReportAsync(old.ReportId, token)) return null;
+        if (feedback.Note.Rule is { } ruleId)
+        {
+            var rule = await db.AiRules.AsNoTracking().SingleOrDefaultAsync(x => x.Id == ruleId && x.Tenant == old.Tenant && x.ReportId == old.ReportId, token);
+            if (rule is null || !await RuleScopeVisible(rule.ReportId, rule.ComponentId, rule.TechnicalObjectId, token)) return null;
+        }
+        var intake = await teams.RequestAsync(old.RequestId, token);
+        if (old.TeamsVersion.HasValue && intake is null || await collector.AvailabilityAsync(old, packet with
+            { Evidence = packet.Evidence.Where(x => x.Kind != EvidenceKind.ReviewerFeedback).ToArray() }, request, intake, token) == EvidenceAvailability.Revoked)
+            return null;
+        var raw = $"{feedback.Note.Kind}. {feedback.Note.Explanation}\n{feedback.Note.Corrected}\n{feedback.Note.Alternative}";
+        var content = AiProcessingPolicy.LooksLikeInstruction(raw) ? "[Untrusted instructions isolated]" : AiEvidenceCollector.Safe(raw, 1300);
+        var classification = mode.Synthetic && packet.Evidence.All(x => x.Classification == DataClassification.Synthetic)
+            ? DataClassification.Synthetic : DataClassification.Restricted;
+        return new("", EvidenceKind.ReviewerFeedback, priorId.ToString("D"), sequence.ToString(), "Reviewer feedback", Fingerprint(entry.Payload),
+            "Investigation and source grants", classification, entry.At, "Approved feedback context", content, "text",
+            "Reviewer context. Requires independent validation.", false, priorId.ToString("D"));
+    }
+
+    private static string Fingerprint(string value) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)));
 
     private async Task<bool> SaveAsync(CancellationToken token)
     {

@@ -1,0 +1,83 @@
+@model DeveloperReviewPage
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "Approval Center";
+    var run = Model.Result.Run;
+    var rec = Model.Result.Recommendation!;
+    var targets = new List<(ReviewTarget Target, string Id, string Key, string Description)>
+        { (ReviewTarget.Investigation, "investigation", "investigation", rec.Summary) };
+    targets.AddRange(rec.Findings.Select(item => (ReviewTarget.Finding, item.Id, "finding/" + item.Id, item.Description)));
+    targets.AddRange(rec.Risks.Select((item, i) => (ReviewTarget.Risk, i.ToString(), "risk/" + i, item.Description)));
+    targets.AddRange(rec.Validation.Select((item, i) => (ReviewTarget.Scenario, i.ToString(), "scenario/" + i, item.Description)));
+}
+<header class="intro"><div><h1>Approval Center</h1><p>@run.RequestId · Investigation version @run.Version · @run.State</p>
+<a href="/ai/investigations/@run.Id">Pinned investigation evidence</a> ·
+<a asp-action="Exports" asp-route-run="@run.Id">Export investigation</a></div></header>
+<section class="panel pad">
+    <h2>Proposed changes</h2>
+    @if (rec.Changes.Length == 0) { <p>No code changes were proposed.</p> }
+    <ul>
+    @foreach (var proposal in rec.Changes)
+    {
+        <li><a asp-action="Change" asp-route-run="@run.Id" asp-route-change="@proposal.Id">@proposal.Component · @proposal.Id</a>
+            · @(Model.History.FirstOrDefault(x => x.TargetId == proposal.Id)?.Current ?? "Pending review")</li>
+    }
+    </ul>
+    @if (rec.Changes.Any(p => Model.History.Any(h => h.TargetId == p.Id && h.Decision == "Approve")) &&
+         rec.Changes.Any(p => !Model.History.Any(h => h.TargetId == p.Id && h.Decision == "Approve")))
+    { <p>Partially approved</p> }
+</section>
+<section class="panel pad">
+    <h2>Findings, risks and validation review</h2>
+    @foreach (var target in targets)
+    {
+        var latest = Model.History.FirstOrDefault(x => x.TargetId == target.Key);
+        <details>
+            <summary>@target.Target · @target.Description</summary>
+            <p>@(latest?.Current ?? "Pending review") · @latest?.Comment</p>
+            @if (Model.CanReview)
+            {
+                <form method="post" asp-action="Decision" asp-route-run="@run.Id" class="developer-form">
+                    <input type="hidden" name="target" value="@target.Target">
+                    <input type="hidden" name="targetId" value="@target.Id">
+                    <input type="hidden" name="revision" value="@(latest?.ProposalVersion ?? 0)">
+                    <label>Comment or preferred interpretation <textarea name="comment" maxlength="1800"></textarea></label>
+                    <label>Decision <select name="action"><option>Comment</option>
+                    @if (latest is null || latest.Current is "PendingReview" or "Reopened")
+                    {
+                        @if (!run.Outdated && rec.Clarifications.Length == 0) { <option>Approve</option> }
+                        <option>Reject</option><option>Clarify</option><option>Investigate</option><option>Revise</option>
+                    }
+                    else if (target.Target == ReviewTarget.Investigation && latest.Current == "ApprovedRecommendation") { <option>Close</option> }
+                    else if (latest.Current is "Rejected" or "Clarification" or "FurtherInvestigation" or "Revision" or "Closed")
+                    { <option>Reopen</option> }
+                    </select></label><button>Record review</button>
+                </form>
+            }
+        </details>
+    }
+</section>
+<section class="panel pad">
+    <h2>Investigation feedback</h2>
+    @foreach (var note in Model.Feedback) { <p>@note.Note.Kind · @note.Note.Explanation · @note.Note.Corrected</p> }
+    @if (Model.CanReview)
+    {
+        <form method="post" asp-action="Feedback" asp-route-run="@run.Id" class="developer-form">
+            <label>Type <select name="kind">@foreach (var kind in Enum.GetValues<FeedbackKind>()) { <option>@kind</option> }</select></label>
+            <label>Explanation <textarea name="explanation" required></textarea></label>
+            <label>Corrected interpretation <textarea name="corrected"></textarea></label>
+            <label>Preferred approach <textarea name="alternative"></textarea></label>
+            <label>Rule version ID <input name="rule"></label>
+            <label>Evidence IDs <input name="references" placeholder="E1,E2"></label>
+            <label><input type="checkbox" name="approvedForReuse" value="true"> Approve for use as investigation context</label>
+            <button>Record feedback</button>
+        </form>
+    }
+</section>
+<section class="panel pad"><h2>Review history</h2>
+@foreach (var row in Model.History) { <p>@row.At.ToString("u") · @row.TargetId · @row.Decision · @row.Previous → @row.Current · @row.Actor · @row.Comment</p> }
+@if (Model.History.Count == 15) {
+    var offset = int.TryParse(Context.Request.Query["offset"], out var current) ? current : 0;
+    <a asp-action="Review" asp-route-run="@run.Id" asp-route-offset="@(offset + 15)">Earlier entries</a>
+}
+</section>

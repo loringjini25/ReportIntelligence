@@ -8,7 +8,8 @@ using ReportIntelligence.Core;
 namespace ReportIntelligence.Data;
 
 internal sealed record AiPacket(AiEvidence[] Evidence, ConversationAnalysisResult Conversation, BusinessAnalysisResult Business,
-    ReportIdentificationResult Report, ClarificationRequirement[] Clarifications, string[] Limitations, ReportFormat? Format, string? Environment);
+    ReportIdentificationResult Report, ClarificationRequirement[] Clarifications, string[] Limitations, ReportFormat? Format, string? Environment,
+    string? ApprovedRuleFingerprint = null);
 internal enum EvidenceAvailability { Current, Changed, Revoked }
 
 internal sealed class AiEvidenceCollector(WorkspaceDb db, AiOptions options, WorkspaceMode mode, ReportingEngine reports,
@@ -97,16 +98,17 @@ internal sealed class AiEvidenceCollector(WorkspaceDb db, AiOptions options, Wor
         else limitations.Add("An authorized report inspection snapshot is required for source-specific proposals.");
 
         await TechnicalEvidenceAsync();
+        var ruleFingerprint = "";
         {
-            var rules = await ApprovedRules(run.Tenant, run.ReportId).OrderBy(x => x.Id).Take(15).ToListAsync(token);
-            var applicable = rules.Where(r => (r.ComponentId is null || evidence.Any(e => e.Kind == EvidenceKind.ReportComponent && e.ResourceId == r.ComponentId)) &&
-                (r.TechnicalObjectId is null || evidence.Any(e => e.Kind == EvidenceKind.DatabaseObject && e.ResourceId == r.TechnicalObjectId))).ToArray();
+            var applicable = await ApplicableRules(run, evidence, token);
+            ruleFingerprint = RuleFingerprint(applicable);
             var text = request.OriginalMessage;
             var dateRequired = intake?.EffectiveDates.Count > 0 || text.Contains("RCI", StringComparison.OrdinalIgnoreCase) &&
                 text.Contains("HOA", StringComparison.OrdinalIgnoreCase);
             var proposedDates = applicable.Where(x => x.Starts.HasValue).Select(x => x.Starts!.Value).Distinct().ToArray();
             DateOnly? date = intake?.ResolvedEffectiveDate;
-            if (date is null && dateRequired && proposedDates.Length == 1 && intake?.EffectiveDates.Count is not > 1) date = proposedDates[0];
+            if (date is null && dateRequired && proposedDates.Length == 1 && (intake?.EffectiveDates.Count is not > 0 ||
+                intake.EffectiveDates.Count == 1 && intake.EffectiveDates[0] == proposedDates[0].ToString("yyyy-MM-dd"))) date = proposedDates[0];
             if (dateRequired && (date is null || proposedDates.Length > 0 && !proposedDates.Contains(date.Value)))
                 clarifications.Add(new("Which effective date is approved, and how should records before that date be handled?", [requestEvidence]));
             if (intake is { ExpectedBehavior: null, Status: IntakeStatus.NeedsClarification })
@@ -116,7 +118,12 @@ internal sealed class AiEvidenceCollector(WorkspaceDb db, AiOptions options, Wor
             if (intake is { Category: RequestCategory.SqlIssue, ExpectedBehavior: null } && applicable.Length == 0 &&
                 evidence.Any(x => x.Kind == EvidenceKind.DatabaseObject))
                 clarifications.Add(new("Which business calculation is approved, and what example results should the SQL preserve or change?", [requestEvidence]));
-            foreach (var rule in applicable.Where(x => date is null || (x.Starts is null || x.Starts <= date) && (x.Ends is null || x.Ends >= date)))
+            var period = run.ReportingDate ?? date;
+            if (period is null && applicable.GroupBy(x => x.Series).Any(x => x.Count() > 1) ||
+                period is not null && applicable.Length > 0 && applicable.All(x => (x.Starts is not null && x.Starts > period) ||
+                    (x.Ends is not null && x.Ends < period)))
+                clarifications.Add(new("Which reporting period and approved rule version apply to this request?", [requestEvidence]));
+            foreach (var rule in applicable.Where(x => period is null || (x.Starts is null || x.Starts <= period) && (x.Ends is null || x.Ends >= period)))
             {
                 if (remaining < 180) break;
                 Add(EvidenceKind.BusinessRule, rule.Id.ToString("D"), rule.Version.ToString(), rule.ReportId, rule.Title,
@@ -135,7 +142,7 @@ internal sealed class AiEvidenceCollector(WorkspaceDb db, AiOptions options, Wor
                 preserve),
             new(run.ReportId, intake?.Candidates.Select(x => x.Id).Take(8).ToArray() ?? [],
                 graph?.Overview.Snapshot.Id.ToString("D"), evidence.Where(x => x.Kind == EvidenceKind.ReportComponent).Select(x => x.ResourceId).ToArray()),
-            clarifications.ToArray(), limitations.Take(12).ToArray(), graph?.Overview.Report.Format, graph?.Overview.Report.Environment);
+            clarifications.ToArray(), limitations.Take(12).ToArray(), graph?.Overview.Report.Format, graph?.Overview.Report.Environment, ruleFingerprint);
 
         async Task TechnicalEvidenceAsync()
         {
@@ -257,12 +264,27 @@ internal sealed class AiEvidenceCollector(WorkspaceDb db, AiOptions options, Wor
             if (item.Kind == EvidenceKind.BusinessRule && Guid.TryParse(item.ResourceId, out var rule))
                 changed |= !await ApprovedRules(run.Tenant, run.ReportId).AnyAsync(x => x.Id == rule, token);
         }
+        if (packet.ApprovedRuleFingerprint is { } ruleFingerprint)
+            changed |= ruleFingerprint != RuleFingerprint(await ApplicableRules(run, packet.Evidence, token));
         return changed ? EvidenceAvailability.Changed : EvidenceAvailability.Current;
     }
 
     internal IQueryable<AiRuleRow> ApprovedRules(Guid tenant, string report) => db.AiRules.AsNoTracking().Where(x =>
         x.Tenant == tenant && x.ReportId == report && x.Approved &&
-        !db.AiRules.Any(newer => newer.Tenant == tenant && newer.Series == x.Series && newer.Version > x.Version));
+        !db.AiRules.Any(newer => newer.Tenant == tenant && newer.Series == x.Series && newer.Version > x.Version &&
+            (newer.Approved && newer.Starts == x.Starts && newer.Ends == x.Ends ||
+                (newer.GovernanceState == RuleLifecycle.Retired || newer.GovernanceState == RuleLifecycle.Superseded) &&
+                (newer.Starts == null || x.Ends == null || newer.Starts <= x.Ends))));
+
+    private async Task<AiRuleRow[]> ApplicableRules(AiRunRow run, IEnumerable<AiEvidence> evidence, CancellationToken token)
+    {
+        var components = evidence.Where(x => x.Kind == EvidenceKind.ReportComponent).Select(x => x.ResourceId).ToArray();
+        var objects = evidence.Where(x => x.Kind == EvidenceKind.DatabaseObject).Select(x => x.ResourceId).ToArray();
+        return await ApprovedRules(run.Tenant, run.ReportId).Where(r => (r.ComponentId == null || components.Contains(r.ComponentId)) &&
+            (r.TechnicalObjectId == null || objects.Contains(r.TechnicalObjectId))).OrderBy(x => x.Id).Take(15).ToArrayAsync(token);
+    }
+
+    private static string RuleFingerprint(IEnumerable<AiRuleRow> rules) => Hash(string.Join(',', rules.Select(x => x.Id)));
 
     private async Task<DataClassification> ReportClassification(RegisteredReport report, CancellationToken token) =>
         Classify(report.SourceId.ToString("D"), mode.Synthetic && await db.ReportSources.AnyAsync(x =>

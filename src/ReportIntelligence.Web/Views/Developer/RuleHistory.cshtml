@@ -1,0 +1,26 @@
+@model ReportIntelligence.Core.Page<ReportIntelligence.Core.BusinessRuleInfo>
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "Business rule history";
+    var series = (Guid)ViewData["Series"]!;
+}
+<header class="intro"><div><h1>Business rule history</h1><p><a href="/ai/business-rules">Business rules</a> · <a asp-action="Exports" asp-route-series="@series">Export history</a></p></div></header>
+<section class="panel pad">
+    <form method="get" class="developer-form">
+        <label>Original version <select name="before">@foreach (var item in Model.Items) { <option value="@item.Id">@item.Version · @item.Title</option> }</select></label>
+        <label>Comparison version <select name="after">@foreach (var item in Model.Items) { <option value="@item.Id">@item.Version · @item.Title</option> }</select></label>
+        <button>Compare</button>
+    </form>
+    @if (ViewData["Comparison"] is RuleComparison diff)
+    {
+        <h2>Version @diff.Before.Version and version @diff.After.Version</h2>
+        <ul>@foreach (var line in diff.Differences) { <li>@line</li> }</ul>
+        <div class="detail-grid"><pre>@diff.Before.Calculation</pre><pre>@diff.After.Calculation</pre></div>
+    }
+    @foreach (var item in Model.Items)
+    {
+        <article><h2>@item.Title · Version @item.Version</h2><p>@item.Starts — @item.Ends · @(item.Approved ? "Approved" : "Draft")</p>
+            <p>@item.Description</p><pre>@item.Calculation</pre><p>@item.Source · @item.Owner · @item.Id</p></article>
+    }
+    @if (Model.NextOffset is { } next) { <a asp-action="RuleHistory" asp-route-series="@series" asp-route-offset="@next">Older versions</a> }
+</section>

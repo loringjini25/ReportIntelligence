@@ -10,6 +10,8 @@ Non-demo report and investigation access uses Entra tenant/object claims and res
 
 ## Unified reporting investigations
 
+Phase 7 uses the existing AI run and exact snapshot authorization to read per-proposal task state and append independently versioned workflow events. The Developer Workspace derives checklist and summary data from current grants and records observed validation with explicit provenance. Scheduled summaries save their contributing resource identities and recheck them on retrieval. Exports use a bounded dataset, same-owner download, expiry cleanup and a second source authorization check. [Developer structure and workflow](documentation/developer-workspace.md)
+
 Phase 6 adds a hosted investigation queue, durable SQL Server slots and leases, immutable stage checkpoints, budget reservations, and versioned business rules. A scoped worker reconstructs the investigator's identity and uses the existing authorized reporting, Teams and technical services. The provider boundary receives a redacted packet and returns typed, citation-checked proposals. The browser rechecks pinned evidence before recording approval. MCP exposes saved results through the same grants. [Agent workflow](documentation/agent-workflow.md)
 
 `IReportingProvider` declares discovery, metadata, definition, model, visual, static/runtime, dependency, comparison, query and render capabilities. Local PBIP, PBIX and RDL providers read `ReportInput`, a bounded approved-root boundary. TMDL uses Microsoft TOM over buffered temporary copies. RDL uses namespace-aware XML without entity resolution. `IRemoteReportingProvider` reads approved Power BI/Report Server origins through a GET-only HTTP boundary.
