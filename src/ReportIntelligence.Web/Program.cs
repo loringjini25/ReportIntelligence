@@ -19,6 +19,17 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 var mode = new WorkspaceMode(builder.Configuration.GetValue<bool>("Workspace:Synthetic"));
+var ai = builder.Configuration.GetSection("AI").Get<ReportIntelligence.AI.AiOptions>() ?? new();
+if (mode.Synthetic && ai.Profiles.Length == 0)
+    ai.Profiles = [new() { Id = "deterministic", Name = "Deterministic analysis", Model = "local-static", Enabled = true },
+        new() { Id = "mock", Name = "Synthetic fixture model", Model = "fixture", Enabled = true, Kind = AiProviderKind.Mock }];
+builder.Services.AddSingleton(ai);
+builder.Services.AddSingleton<ReportIntelligence.AI.IAiProvider, ReportIntelligence.AI.LocalAiProviders>();
+builder.Services.AddSingleton<ReportIntelligence.AI.IAiProvider, ReportIntelligence.AI.HttpAiProvider>();
+builder.Services.AddScoped<AiWorkerIdentity>();
+builder.Services.AddScoped<AiInvestigations>();
+builder.Services.AddScoped<IAiInvestigationRead>(sp => sp.GetRequiredService<AiInvestigations>());
+builder.Services.AddHostedService<AiInvestigationWorker>();
 if (mode.Synthetic && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
 {
     throw new InvalidOperationException("The synthetic workspace requires the Development environment.");

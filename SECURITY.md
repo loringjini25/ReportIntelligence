@@ -1,5 +1,7 @@
 # Security
 
+Phase 6 uses authorized pinned evidence, tenant-approved provider and model profiles, an isolated evidence message and strict output validation. The application exposes model calls without callable tools. Budgets reserve before outbound inference. Provider secrets are held in named environment variables. Review is an internal application decision. [AI security](documentation/ai-security.md) · [Data processing](documentation/ai-data-processing.md)
+
 Phase 5 extends exact tenant, source, object and snapshot grants to database and repository evidence. Catalog queries are fixed and parameterized. Report graph traversal only resolves authorized endpoints. Read-only repository adapters reject uncontrolled origins, paths, indirection and command inputs. Browser-only SQL Server test aggregates require a separately enabled fixed operation and restricted independent principal. See [technical evidence security](documentation/database-security.md).
 
 Phase 4 uses operator-approved server roots/environments. `Reports.Admin` controls registration/discovery/inspection; ownership grants are created for newly registered sources, reports and snapshots/components. Non-demo reads require exact tenant/source/report/snapshot/component authorization before filtering or comparison. Request evidence also requires investigation and conversation access. See [source security](documentation/report-source-security.md) for permissions, limits and outbound client authorization.

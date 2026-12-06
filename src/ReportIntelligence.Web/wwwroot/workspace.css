@@ -105,3 +105,4 @@ button.primary { background: #225c91; color: white; border-color: #225c91; }
 .teams-controls label { display: inline-flex; align-items: center; gap: .35rem; }
 .teams-controls input:not([type=checkbox]), .teams-controls select { max-width: min(14rem, 100%); font: inherit; padding: .25rem .35rem; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: .3rem; }
 .code-token { color: #78b8fa; font-weight: 650; } .code-component pre { white-space: pre-wrap; overflow-wrap: anywhere; } form label { margin: .4rem; display: inline-block; } details { margin-block: 1rem; }
+.proposal-code { display: block; width: 100%; padding: .7rem; margin: .4rem 0 1rem; font-family: ui-monospace, monospace; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: .35rem; }

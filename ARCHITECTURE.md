@@ -10,6 +10,8 @@ Non-demo report and investigation access uses Entra tenant/object claims and res
 
 ## Unified reporting investigations
 
+Phase 6 adds a hosted investigation queue, durable SQL Server slots and leases, immutable stage checkpoints, budget reservations, and versioned business rules. A scoped worker reconstructs the investigator's identity and uses the existing authorized reporting, Teams and technical services. The provider boundary receives a redacted packet and returns typed, citation-checked proposals. The browser rechecks pinned evidence before recording approval. MCP exposes saved results through the same grants. [Agent workflow](documentation/agent-workflow.md)
+
 `IReportingProvider` declares discovery, metadata, definition, model, visual, static/runtime, dependency, comparison, query and render capabilities. Local PBIP, PBIX and RDL providers read `ReportInput`, a bounded approved-root boundary. TMDL uses Microsoft TOM over buffered temporary copies. RDL uses namespace-aware XML without entity resolution. `IRemoteReportingProvider` reads approved Power BI/Report Server origins through a GET-only HTTP boundary.
 
 ReportSources and tenant/user source grants lead to distinct RegisteredReports. ReportSnapshots contain immutable typed component/dependency/finding JSON rather than duplicate tables for each format. ReportInspectionRuns retain sanitized outcomes; RequestComponentAssociations bind Teams evidence to snapshot/component IDs. Investigations gain snapshot and stale fields. One EF save promotes a completed snapshot and marks affected investigations stale when its fingerprint changes. Source files and business databases have no write path.

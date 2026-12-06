@@ -1,0 +1,10 @@
+table Calendar
+	column Date
+		dataType: dateTime
+		sourceColumn: Date
+	column Year
+		dataType: int64
+		sourceColumn: Year
+	column Week
+		dataType: int64
+		sourceColumn: Week

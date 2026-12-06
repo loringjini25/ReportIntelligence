@@ -1,6 +1,8 @@
 # MCP connection troubleshooting
 
-For Phase 5, rebuild the host and install the 0.5.0 STDIO plugin so both advertise 37 tools. Database and repository tools can return empty lists until an administrator registers the provider, discovers and selects resources, and captures a snapshot. Check source, object and snapshot grants in [resource access](resource-access.md). Technical connections use server-side profile settings and provide sanitized status history. Inspect the [setup guide](database-connections.md) when a test connection fails.
+For empty AI results, verify that a run was queued in the browser, that the model profile and worker are enabled, and that the caller still has the pinned evidence grants. A stale proposal remains visible to authorized readers but cannot be approved. Check [AI provider setup](ai-providers.md) and the run's stage history for policy and capacity failures.
+
+For Phase 6, rebuild the host and install the 0.6.0 STDIO plugin so both advertise 46 tools. Database and repository tools can return empty lists until an administrator registers the provider, discovers and selects resources, and captures a snapshot. Check source, object and snapshot grants in [resource access](resource-access.md). Technical connections use server-side profile settings and provide sanitized status history. Inspect the [setup guide](database-connections.md) when a test connection fails.
 
 ## Phase 4 reporting tools
 

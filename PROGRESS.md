@@ -1,5 +1,11 @@
 # Development status
 
+## Phase 6 AI investigations
+
+The browser queues and reviews investigations against versioned Teams, report and technical evidence. Five network adapters and two in-process modes share structured output validation. The demo uses in-process modes with synthetic data. Source versions and access are checked again before approval. Automatic intake requires explicitly configured rules. HTTP and STDIO expose 46 reads. See [AI investigation](documentation/ai-investigation.md), [evaluation](documentation/ai-evaluation.md) and [earlier live acceptance](#phase-5-technical-evidence).
+
+Production provider acceptance and live SQL Server deployment of the Phase 6 migration remain pending. The synthetic evaluation exercises DAX, date-dependent business rules, RDL, shared SQL, Oracle PL/SQL, source changes, and security controls. Validation of proposed changes against live reporting systems remains pending.
+
 ## Phase 5 technical evidence
 
 - Added database and repository administration, SQL Server and Oracle catalog readers, committed Git/GitHub/SVN/VisualSVN inspection and approved directory/share reading. Added technical snapshots and revision comparisons with independent grants.

@@ -1,0 +1,1 @@
+{"name":"matrix","visual":{"visualType":"pivotTable","query":{"queryState":{"Rows":{"projections":[{"field":{"Column":{"Expression":{"SourceRef":{"Entity":"Calendar"}},"Property":"Week"}}}]},"Values":{"projections":[{"field":{"Measure":{"Expression":{"SourceRef":{"Entity":"Revenue"}},"Property":"Prior Year Revenue"}}}]}}}}}

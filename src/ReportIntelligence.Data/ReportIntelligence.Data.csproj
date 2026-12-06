@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ReportIntelligence.SqlServer\ReportIntelligence.SqlServer.csproj" />
+    <ProjectReference Include="..\ReportIntelligence.AI\ReportIntelligence.AI.csproj" />
   </ItemGroup>
 </Project>

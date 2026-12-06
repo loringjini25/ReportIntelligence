@@ -1,0 +1,19 @@
+@model IReadOnlyList<ReportIntelligence.Core.AiProviderStatus>
+@{
+    ViewData["Title"] = "AI Providers";
+}
+<section class="intro"><h1>AI Providers</h1><p>Manage availability of tenant-approved provider and model profiles.</p></section>
+@if (TempData["AiProviderResult"] is string result) { <p role="status">@result</p> }
+@foreach (var provider in Model)
+{
+    <section class="panel pad">
+        <h2>@provider.Name</h2>
+        <p>@provider.Kind · @provider.Model · @(provider.Enabled ? "Enabled" : "Disabled") · @(provider.Local ? "Local" : "External")</p>
+        <p>@provider.StructuredOutput · Input limit @provider.InputLimit · Output limit @provider.OutputLimit · Currency @(provider.CostCurrency ?? "unavailable")</p>
+        <form method="post" asp-action="ProviderAction">
+            <input type="hidden" name="provider" value="@provider.Id">
+            <button name="operation" value="@(provider.Enabled ? "Disable" : "Enable")">@(provider.Enabled ? "Disable profile" : "Enable profile")</button>
+            @if (provider.Enabled && provider.ModelDiscovery) { <button name="operation" value="Probe">Check configured model</button> }
+        </form>
+    </section>
+}

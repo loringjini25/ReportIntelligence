@@ -23,6 +23,9 @@ public static class ReadOnlyToolNames
         "compare_repository_file_versions",
         "get_dependency_graph",
         "get_change_impact",
-        "get_request_technical_evidence"
+        "get_request_technical_evidence",
+        "get_ai_provider_status", "list_ai_investigations", "get_ai_investigation_status", "get_investigation_stages",
+        "get_investigation_evidence", "get_proposed_code_comparison", "get_business_rules", "get_ai_usage_summary",
+        "get_pending_investigation_reviews"
     };
 }

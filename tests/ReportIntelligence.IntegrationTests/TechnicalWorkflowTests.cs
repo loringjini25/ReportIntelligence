@@ -22,7 +22,7 @@ using Xunit;
 
 namespace ReportIntelligence.IntegrationTests;
 
-public sealed class TechnicalWorkflowTests
+public sealed partial class TechnicalWorkflowTests
 {
     private static readonly string Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -57,7 +57,7 @@ public sealed class TechnicalWorkflowTests
             : new HttpClientTransport(new() { Endpoint = new Uri(http.BaseAddress!, "mcp"), TransportMode = HttpTransportMode.StreamableHttp }, http);
         await using var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
-        Assert.Equal(37, tools.Count);
+        Assert.True(ReadOnlyToolNames.All.SetEquals(tools.Select(x => x.Name)));
         Assert.DoesNotContain(tools, x => x.Name.Contains("execute", StringComparison.OrdinalIgnoreCase)
             || x.Name.Contains("run_approved_validation", StringComparison.Ordinal));
         var result = await client.CallToolAsync("get_database_object_definition", new Dictionary<string, object?>
@@ -97,7 +97,7 @@ public sealed class TechnicalWorkflowTests
         await File.WriteAllTextAsync(model, modelText);
         await File.WriteAllBytesAsync(Path.Combine(fixture.Path, "reports", "Imported.pbix"), new byte[] { 1, 2, 3 });
         var before = HashFiles(fixture.Path);
-        using var host = new Host(fixture.Path);
+        using var host = new Host(fixture.Path, new AiTeamsFixture("The SQL stored procedure demo.GetDepartmentTotals needs a revenue calculation change."));
         using var http = host.CreateClient();
         using var scope = host.Services.CreateScope();
         var reports = scope.ServiceProvider.GetRequiredService<ReportingEngine>();
@@ -128,11 +128,27 @@ public sealed class TechnicalWorkflowTests
         Assert.All(impact.Paths.Items, x => Assert.True(x.Edges.Count >= 2));
         var oracle = await engine.GraphAsync(package, packageVersion, false, null, null, null, 0, default);
         Assert.Contains(oracle.Paths.Items, x => x.Node.Name == "SALES");
+        scope.ServiceProvider.GetRequiredService<ReportIntelligence.AI.AiOptions>().SourceClassifications[source.Id.ToString("D")] = DataClassification.Synthetic;
+        var request = await ImportAiRequest(scope.ServiceProvider, items.Single(x => x.Format == ReportFormat.RDL).Id);
+        var ai = scope.ServiceProvider.GetRequiredService<AiInvestigations>();
+        var needsDetails = (await ai.StartAsync(request.Id, AiScope.Sql, null, "mock", default))!;
+        Assert.True(await ai.ProcessNextAsync(default));
+        Assert.Equal(AiRunState.NeedsClarification, (await ai.ResultsAsync(needsDetails.Id, default))!.Run.State);
+        Assert.True(await ai.SaveRuleAsync(new(null, 0, request.ReportId!, null, id, "Revenue total", "Apply the synthetic gross revenue adjustment.",
+            "SUM(Amount * 1.05)", null, null, true, "Fixture approval", DataClassification.Synthetic), default));
+        var aiRun = (await ai.StartAsync(request.Id, AiScope.Sql, null, "mock", default))!;
+        Assert.True(await ai.ProcessNextAsync(default));
+        var aiResult = (await ai.ResultsAsync(aiRun.Id, default))!;
+        Assert.True(aiResult.Run.State == AiRunState.PendingReview, $"{aiResult.Run.State} {aiResult.Run.Stage} {aiResult.Run.Issue}");
+        var aiChange = Assert.Single(aiResult.Recommendation!.Changes);
+        Assert.Contains("SUM(Amount * 1.05)", aiChange.Replacement);
+        Assert.NotEmpty(aiChange.DependencyEvidenceIds);
         var v2 = await engine.InspectAsync(database, id, "v2", default);
         var diff = await engine.CompareAsync(id, v1, id, v2, 0, default);
         Assert.NotNull(diff);
         Assert.NotEqual(diff.Before.Hash, diff.After.Hash);
         Assert.Contains("SUM(Amount * 1.05)", diff.AfterCode);
+        Assert.True((await ai.ResultsAsync(aiRun.Id, default))!.Run.Outdated);
         Assert.Equal(before, HashFiles(fixture.Path));
         Assert.Contains("PACKAGE BODY", (await engine.DefinitionAsync(package, packageVersion, 0, 0, default))!.Code);
     }
@@ -334,7 +350,7 @@ public sealed class TechnicalWorkflowTests
         {
             builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [HostDefaults.EnvironmentKey] = "Testing", ["Workspace:Synthetic"] = "true", ["Workspace:DemoToken"] = Token,
+                [HostDefaults.EnvironmentKey] = "Testing", ["Workspace:Synthetic"] = "true", ["Workspace:DemoToken"] = Token, ["AI:PollSeconds"] = "0",
                 ["Reporting:Roots:0:Id"] = "technical-tests", ["Reporting:Roots:0:Path"] = root ?? Path.GetTempPath()
             }));
             return base.CreateHost(builder);

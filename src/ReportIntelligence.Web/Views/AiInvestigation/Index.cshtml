@@ -1,0 +1,57 @@
+@model AiCenterModel
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "AI Investigations";
+}
+<section class="intro">
+    <h1>AI Investigations</h1>
+    <p>Collect authorized evidence, review findings, and record decisions on proposed changes.</p>
+    <p><a href="/ai/business-rules">Business rules</a> · <a href="/ai/providers">Provider administration</a> · <a href="/ai/investigations?state=PendingReview">Pending reviews</a></p>
+</section>
+@if (Model.Request is { } request)
+{
+    <section class="panel pad">
+        <h2>@request.Request.Title</h2>
+        <p><a href="/requests/@request.Request.Id">Request @request.Request.Id</a> · @request.Request.ReportId</p>
+        @if (Model.CanReview && Model.Providers.Any(x => x.Enabled))
+        {
+            <form method="post" asp-action="Start">
+                <input type="hidden" name="request" value="@request.Request.Id">
+                <label for="provider">Provider and model</label>
+                <select id="provider" name="provider">
+                    @foreach (var provider in Model.Providers.Where(x => x.Enabled))
+                    {
+                        <option value="@provider.Id">@provider.Name · @provider.Model</option>
+                    }
+                </select>
+                <label for="scope">Investigation scope</label>
+                <select id="scope" name="scope" asp-items="Html.GetEnumSelectList<AiScope>()"></select>
+                <label for="component">Component or object IDs separated by commas, or a second report ID for environment comparison</label>
+                <input id="component" name="component" maxlength="325">
+                <button type="submit">Start investigation</button>
+            </form>
+        }
+        else if (!Model.Providers.Any(x => x.Enabled))
+        {
+            <p>No AI provider is enabled for this workspace.</p>
+        }
+    </section>
+}
+else
+{
+    <p>To start an investigation, open a request in the <a href="/teams/inbox">request inbox</a> or the <a href="/">workspace</a>.</p>
+}
+<section class="panel pad">
+    <h2>Investigation history</h2>
+    @if (Model.Runs.Items.Count == 0) { <p>No matching investigations.</p> }
+    <ul>
+        @foreach (var run in Model.Runs.Items)
+        {
+            <li><a asp-action="Run" asp-route-id="@run.Id">@run.RequestId · Version @run.Version</a> · @run.State · @run.Stage · @run.Provider · @run.Origin</li>
+        }
+    </ul>
+    @if (Model.Runs.NextOffset is { } next)
+    {
+        <a asp-action="Index" asp-route-request="@Context.Request.Query["request"]" asp-route-state="@Context.Request.Query["state"]" asp-route-offset="@next">Next investigations</a>
+    }
+</section>

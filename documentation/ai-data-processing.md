@@ -1,0 +1,5 @@
+# AI data processing
+
+Classifications are Synthetic, Internal, Confidential and Restricted. Bundled demo roots and synthetic data providers can receive Synthetic by provenance. Unknown registered sources default to Restricted. Operator mappings under `AI:SourceClassifications` use registered source IDs or monitored conversation IDs. A provider profile must allow both the data class and source kind and can further restrict request categories. External profiles also require explicit organizational processing approval for Internal or Confidential evidence. Restricted data is never sent to an external profile.
+
+A packet contains bounded source excerpts, timestamps and provenance. The provider receives a reduced view containing only evidence needed for its task. Known secrets are masked and detected instruction-like excerpts are isolated. Treat sanitization as defense in depth and authorize egress on the assumption that real source excerpts may still be sensitive. Review retention, geography, provider terms and audit storage under the organization's operating requirements before enabling an external profile.

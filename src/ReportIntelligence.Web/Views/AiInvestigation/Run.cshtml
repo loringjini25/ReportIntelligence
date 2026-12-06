@@ -1,0 +1,104 @@
+@model AiDetailsModel
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "AI Investigation";
+    var run = Model.Result.Run;
+}
+<section class="intro">
+    <h1>@(Model.Title ?? run.RequestId)</h1>
+    <p>@run.State · @run.Stage · Version @run.Version · @run.Provider · @run.Scope · @run.Origin</p>
+    <p><a asp-action="Index" asp-route-request="@run.RequestId">Request and investigation versions</a></p>
+    @if (run.Issue is not null) { <p>@run.Issue</p> }
+    @if (run.Outdated) { <p>The source or request changed. Start a new version to review current evidence.</p> }
+    @if (Model.CanReview)
+    {
+        <form method="post" asp-action="Act" asp-route-id="@run.Id">
+            @if (run.State is AiRunState.Queued or AiRunState.Running)
+            {
+                <button name="action" value="Cancel">Cancel</button>
+                <a asp-action="Run" asp-route-id="@run.Id">Refresh status</a>
+            }
+            @if (run.State is AiRunState.Failed or AiRunState.Cancelled)
+            {
+                <button name="action" value="Resume">Resume</button>
+            }
+            @if (run.State == AiRunState.PendingReview)
+            {
+                <button name="action" value="Approve">Approve recommendation</button>
+                <button name="action" value="Reject">Reject</button>
+                <button name="action" value="RequestRevision">Request revision</button>
+            }
+        </form>
+    }
+</section>
+@if (Model.Result.Recommendation is { } rec)
+{
+    <section class="panel pad">
+        <h2>Findings</h2>
+        <p>@rec.Summary</p>
+        <ul>
+            @foreach (var item in rec.Findings)
+            { <li>@item.Status · @item.Description · @string.Join(", ", item.EvidenceIds)</li> }
+            @foreach (var item in rec.RootCauses)
+            { <li>Candidate cause · @item.Explanation · @string.Join(", ", item.EvidenceIds)</li> }
+        </ul>
+        @if (rec.Clarifications.Length > 0)
+        {
+            <h3>Clarifications</h3>
+            <ul>@foreach (var item in rec.Clarifications) { <li>@item.Question · @string.Join(", ", item.EvidenceIds)</li> }</ul>
+            <p><a href="/teams/request/@run.RequestId">Open the Teams request to resolve requirements</a></p>
+        }
+        @foreach (var item in rec.Changes)
+        {
+            var diff = CodeComparison.From(item);
+            <article>
+                <h3>@item.Id · @item.Component</h3>
+                <p>@item.Explanation</p>
+                <p>@item.ReportId · @item.Format · @item.Environment · @item.Source · @item.Language · Snapshot @item.Snapshot · @item.Fingerprint</p>
+                <p>Evidence @item.TargetEvidenceId · Finding @item.FindingId · Requirement @item.RequirementEvidenceId · Dependencies @string.Join(", ", item.DependencyEvidenceIds)</p>
+                <p>Priority @item.Priority · Runtime validation pending</p>
+                <h4>Existing code</h4>
+                <pre>@diff.Existing</pre>
+                <label for="@item.Id">Proposed code to copy</label>
+                <textarea id="@item.Id" class="proposal-code" readonly rows="8">@diff.Proposed</textarea>
+                <h4>Changed lines from line @diff.FirstChangedLine</h4>
+                <pre>@string.Join(Environment.NewLine, diff.RemovedLines.Select(s => "- " + s).Concat(diff.AddedLines.Select(s => "+ " + s)))</pre>
+                <ul>@foreach (var check in item.ValidationDescriptions) { <li>@check</li> }</ul>
+            </article>
+        }
+        <h3>Regression risks and validation</h3>
+        <p>Runtime tests have not been executed by this investigation.</p>
+        <ul>
+            @foreach (var item in rec.Risks) { <li>@item.Description · @string.Join(", ", item.EvidenceIds)</li> }
+            @foreach (var item in rec.Validation) { <li>@item.Description — Expected result: @item.ExpectedResult · @string.Join(", ", item.EvidenceIds)</li> }
+            @foreach (var item in rec.Checklist) { <li>@item</li> }
+        </ul>
+    </section>
+}
+<section class="panel pad">
+    <h2>Stage history</h2>
+    @foreach (var stage in Model.Stages.Items)
+    {
+        <details><summary>@stage.Stage · @stage.Status · @stage.At.ToString("u")</summary><p>@string.Join(", ", stage.EvidenceIds)</p><pre>@stage.Output</pre></details>
+    }
+    @if (Model.Stages.NextOffset is { } stages) { <a asp-action="Run" asp-route-id="@run.Id" asp-route-stages="@stages">Next stages</a> }
+</section>
+<section class="panel pad">
+    <h2>Pinned evidence</h2>
+    @foreach (var item in Model.Evidence.Items)
+    {
+        <details><summary>@item.Id · @item.Kind · @item.Name</summary><p>@item.Location · @item.Classification · @item.Snapshot · @item.Limitation</p>
+            <pre>@item.Content</pre></details>
+    }
+    @if (Model.Evidence.NextOffset is { } evidence) { <a asp-action="Run" asp-route-id="@run.Id" asp-route-evidence="@evidence">Next evidence</a> }
+</section>
+<section class="panel pad">
+    <h2>Model usage</h2>
+    @foreach (var call in Model.Usage.Items)
+    {
+        <p>@call.Stage · @call.Provider · @call.Model · @call.Status · @call.Milliseconds ms ·
+            Reported input @(call.ReportedInput?.ToString() ?? "unavailable") · reported output @(call.ReportedOutput?.ToString() ?? "unavailable") ·
+            estimated input @call.InputEstimate · estimated cost @(call.EstimatedCost?.ToString() ?? "unavailable")</p>
+    }
+    @if (Model.Usage.NextOffset is { } usage) { <a asp-action="Run" asp-route-id="@run.Id" asp-route-usage="@usage">Next usage</a> }
+</section>

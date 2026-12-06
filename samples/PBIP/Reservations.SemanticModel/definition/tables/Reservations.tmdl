@@ -6,5 +6,9 @@ table Reservations
     column 'Reporting Channel' = 'Reservations'[Source Channel]
         dataType: string
 
+    column 'Reservation Date'
+        dataType: dateTime
+        sourceColumn: ReservationDate
+
     measure Reservations = COUNTROWS('Reservations')
         formatString: 0

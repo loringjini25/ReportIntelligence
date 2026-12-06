@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "report-intelligence",
-  "version": "0.5.0",
-  "description": "Read authorized report, database, repository and Teams evidence through 37 authenticated tools."
+  "version": "0.6.0",
+  "description": "Read authorized reporting evidence and saved AI investigations through 46 authenticated tools."
 }

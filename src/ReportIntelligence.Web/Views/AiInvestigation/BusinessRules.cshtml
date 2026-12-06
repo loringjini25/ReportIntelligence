@@ -1,0 +1,51 @@
+@model AiRulesModel
+@using ReportIntelligence.Core
+@{
+    ViewData["Title"] = "Business Rules";
+    var edit = Model.Edit;
+}
+<section class="intro"><h1>Business Rules</h1><p>Browse effective dates, approved definitions, and rule history.</p></section>
+<section class="panel pad">
+    <form method="get" asp-action="BusinessRules">
+        <label for="report">Report ID</label><input id="report" name="report" value="@Model.Report">
+        <label for="search">Rule title</label><input id="search" name="search" value="@Model.Search">
+        <button>Search rules</button>
+    </form>
+    @foreach (var item in Model.Rules.Items)
+    {
+        <article>
+            <h2>@item.Title</h2>
+            <p>@item.ReportId · Version @item.Version · @(item.Approved ? "Approved" : "Draft") · @item.Starts — @item.Ends</p>
+            <p>@item.Description</p>
+            <pre>@item.Calculation</pre>
+            <p>@item.Source · @item.Owner · @item.Classification</p>
+            @if (Model.CanAdmin) { <a asp-action="BusinessRules" asp-route-edit="@item.Id" asp-route-report="@Model.Report" asp-route-search="@Model.Search">Create a revision</a> }
+        </article>
+    }
+    @if (Model.Rules.NextOffset is { } next) { <a asp-action="BusinessRules" asp-route-offset="@next" asp-route-report="@Model.Report" asp-route-search="@Model.Search">Next rules</a> }
+</section>
+@if (Model.CanAdmin)
+{
+    <section class="panel pad">
+        <h2>@(edit is null ? "Register a business rule" : "Register a rule revision")</h2>
+        <form method="post" asp-action="SaveRule">
+            <input type="hidden" name="series" value="@edit?.Series">
+            <input type="hidden" name="previousVersion" value="@(edit?.Version ?? 0)">
+            <label>Report ID <input name="reportId" value="@(edit?.ReportId ?? Model.Report)" maxlength="64" required></label>
+            <label>Component ID <input name="componentId" value="@edit?.ComponentId" maxlength="64"></label>
+            <label>Technical object ID <input name="technicalObjectId" value="@edit?.TechnicalObjectId" maxlength="64"></label>
+            <label>Title <input name="title" value="@edit?.Title" maxlength="140" required></label>
+            <label>Description <textarea name="description" maxlength="1800" required>@edit?.Description</textarea></label>
+            <label>Calculation <textarea name="calculation" maxlength="2400" required>@edit?.Calculation</textarea></label>
+            <label>Source reference <input name="source" value="@edit?.Source" maxlength="240" required></label>
+            <label>Effective from <input type="date" name="starts" value="@edit?.Starts?.ToString("yyyy-MM-dd")"></label>
+            <label>Effective through <input type="date" name="ends" value="@edit?.Ends?.ToString("yyyy-MM-dd")"></label>
+            <label>Classification <select name="classification">
+                @foreach (var level in Enum.GetValues<DataClassification>().Reverse())
+                { <option selected="@(level == (edit?.Classification ?? DataClassification.Restricted))">@level</option> }
+            </select></label>
+            <label><input type="checkbox" value="true" name="approved"> Record as approved</label>
+            <button type="submit">Save rule version</button>
+        </form>
+    </section>
+}

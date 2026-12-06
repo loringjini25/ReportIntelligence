@@ -15,6 +15,7 @@
     </div>
     <span class="status @item.Request.Status">@StatusLabel.For(item.Request.Status)</span>
 </header>
+<p><a href="/ai/investigations?request=@item.Request.Id">AI investigation and review history</a></p>
 
 @if (item.PotentiallyOutdated) { <p class="panel pad" role="status">Later Teams evidence may make this investigation outdated. Review the source before approval.</p> }
 <div class="detail-grid">

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added evidence-based AI investigations, tenant provider profiles, business rule versions, budgeted execution, and human review of cited code proposals.
+- Added a SQL Server migration and nine read-only tools for saved AI results. Desktop plugin 0.6.0 exposes the same 46 tools over STDIO and HTTP.
+
 - Added SQL Server and Oracle metadata readers, approved Git, GitHub, SVN, VisualSVN and directory sources, immutable technical snapshots, and forward and reverse dependency paths.
 - Added Database and Repository Connections, Technical Object and Dependency Explorers, Teams technical evidence, review staleness, and separately authorized SQL Server test aggregates.
 - Added 14 authenticated read tools for technical evidence, giving 37 tools alongside desktop plugin 0.5.0. Added the Phase 5 application database migration and fixture coverage.

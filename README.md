@@ -21,7 +21,7 @@ Open **Teams**, connect the synthetic account, discover and select individual co
 
 Open **Report Sources**, register type `Directory`, root `synthetic`, location `Investigation`, and enable recursive discovery. Discover reports, then inspect `UnitMetrics` and `UnitTotals` from **Report Explorer**. Search `Measure`, `Page`, `Visual`, `Query`, `Parameter` or `Expression` to view actual parsed fixture definitions. See the [reporting walkthrough and capability matrix](documentation/reporting.md), [secure source setup](documentation/report-source-security.md), and [snapshot comparison](documentation/report-versioning.md).
 
-The workspace has 37 authenticated read tools, including all 23 reporting and Teams tools from Phase 4. Cloud reporting and live PBIX acceptance remain separately tracked.
+The workspace has 46 authenticated read tools. Phase 6 adds saved AI runs, stages, evidence, code proposals, business rules and usage. See the [AI investigation walkthrough](documentation/ai-investigation.md) and [provider setup](documentation/ai-providers.md).
 
 Open **Databases** to register the `synthetic-database` profile and inspect its procedure, views and package. Open **Repositories** to inspect the bundled source-file examples. **Dependencies** traces authorized relationships and impact through captured report, database and repository evidence. Follow the [technical evidence walkthrough](documentation/database-connections.md).
 

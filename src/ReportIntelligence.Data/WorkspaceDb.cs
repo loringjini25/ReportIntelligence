@@ -38,6 +38,7 @@ public sealed partial class WorkspaceDb(DbContextOptions<WorkspaceDb> options) :
         ConfigureTeams(modelBuilder);
         ConfigureReporting(modelBuilder);
         ConfigureTechnical(modelBuilder);
+        ConfigureAi(modelBuilder);
     }
 }
 

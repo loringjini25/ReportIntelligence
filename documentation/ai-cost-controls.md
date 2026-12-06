@@ -1,0 +1,5 @@
+# AI execution and budgets
+
+Set profile limits for input, output, timeout and retries. Set `AI:MaxEvidenceCharacters`, `MaxToolCalls`, `MaxModelCalls`, `MaxConcurrentRuns`, `MaxRunSeconds` and `PollSeconds` for the workflow. A poll interval of zero disables local queue processing. Each worker processes one run at a time and persisted slots cap concurrent runs across hosts using the same database. SQL Server enforces the uniqueness constraints.
+
+Configure `InputPerMillion`, `OutputPerMillion`, `Currency`, `DailyBudget` and `MaxRunCost` per provider profile. The maximum response length and a conservative input estimate reserve against the cap before transmission. UTC days determine the daily bucket. Retries and uncertain failures keep their reservation. Provider counts, estimated counts, cost, reserve and duration are available in the run. Unknown prices are unavailable, and a paid profile with a configured cap and unknown prices stops before making a call. Actual billed tokens and costs are reconciled against the provider's own billing.

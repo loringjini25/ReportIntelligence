@@ -19,5 +19,6 @@
     <ProjectReference Include="..\ReportIntelligence.SqlServer\ReportIntelligence.SqlServer.csproj" />
     <ProjectReference Include="..\ReportIntelligence.Oracle\ReportIntelligence.Oracle.csproj" />
     <ProjectReference Include="..\ReportIntelligence.Repositories\ReportIntelligence.Repositories.csproj" />
+    <ProjectReference Include="..\ReportIntelligence.AI\ReportIntelligence.AI.csproj" />
   </ItemGroup>
 </Project>

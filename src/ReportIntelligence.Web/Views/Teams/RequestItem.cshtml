@@ -5,6 +5,7 @@
     <p>@Model.Request.Id · @Model.Request.Status · @Model.Request.Reported.ToString("u")</p></div>
     <a asp-action="Conversation" asp-route-id="@Model.Request.ConversationId" asp-route-requestId="@Model.Request.Id">Conversation Explorer</a>
 </header>
+<p><a href="/ai/investigations?request=@Model.Request.Id">AI investigation and review history</a></p>
 <section class="panel pad">
     <h2>Classification and mapping</h2>
     <p>@Model.Request.Category · @Model.Request.Confidence.ToString("P0") · @Model.Request.Producer (@Model.Request.Language)</p>

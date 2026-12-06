@@ -1,0 +1,7 @@
+# Agent workflow
+
+The workflow is finite and checkpointed. Authorization, conversation analysis, business analysis, report identification and evidence collection run first. Power BI, SSRS and database/repository stages are conditional. Dependency and impact collection supports the technical stages and final recommendation. Quality assurance validates typed output, citation identities and modification scope before the recommendation is recorded for review.
+
+A database slot, run lease and concurrency version protect persisted workspace processing. The worker claims higher-priority queued requests first and can reclaim expired leases. Successful stages are reused on resume. A model call interrupted between charging and saving its result may be repeated within the limits. Each possible billable attempt keeps its budget reservation. Browser cancellation stops subsequent stages and prevents publication of a cancelled in-flight result. An already submitted request may finish at the provider.
+
+The worker handles manual requests by default. Set `AI:AutomaticEnabled` and configure exact `AutomaticRules` to discover eligible confirmed requests. Rules include tenant and worker actor, conversation, report, format, request category, priority, environment, provider and classification. Set an explicit matching conversation classification. Other requests require manual initiation. All approvals take place in the browser.

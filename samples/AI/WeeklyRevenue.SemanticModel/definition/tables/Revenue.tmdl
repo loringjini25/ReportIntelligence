@@ -1,0 +1,10 @@
+table Revenue
+	measure Revenue = SUM(Revenue[Amount])
+	measure 'Prior Year Revenue' = CALCULATE([Revenue], FILTER(ALL('Calendar'), 'Calendar'[Year] = MAX('Calendar'[Year]) - 1))
+
+	column Amount
+		dataType: decimal
+		sourceColumn: Amount
+	column Date
+		dataType: dateTime
+		sourceColumn: Date

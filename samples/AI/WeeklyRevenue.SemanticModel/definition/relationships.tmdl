@@ -1,0 +1,3 @@
+relationship RevenueCalendar
+	fromColumn: Revenue.Date
+	toColumn: Calendar.Date
